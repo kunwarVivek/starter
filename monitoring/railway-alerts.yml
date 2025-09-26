@@ -1,0 +1,380 @@
+# Railway Monitoring and Alerting Configuration
+# SOC2 Compliant monitoring with comprehensive alerting
+
+alerts:
+  # CPU Usage Alerts
+  - name: "High CPU Usage - Backend"
+    service: "backend"
+    metric: "cpu_usage"
+    threshold: 80
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Backend service CPU usage is above 80% for 5 minutes"
+    actions:
+      - type: "scale_up"
+        value: "cpu"
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical CPU Usage - Backend"
+    service: "backend"
+    metric: "cpu_usage"
+    threshold: 95
+    operator: ">"
+    duration: "2m"
+    severity: "critical"
+    description: "Backend service CPU usage is critically high"
+    actions:
+      - type: "scale_up"
+        value: "cpu"
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Memory Usage Alerts
+  - name: "High Memory Usage - Backend"
+    service: "backend"
+    metric: "memory_usage"
+    threshold: 80
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Backend service memory usage is above 80% for 5 minutes"
+    actions:
+      - type: "scale_up"
+        value: "memory"
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical Memory Usage - Backend"
+    service: "backend"
+    metric: "memory_usage"
+    threshold: 95
+    operator: ">"
+    duration: "2m"
+    severity: "critical"
+    description: "Backend service memory usage is critically high"
+    actions:
+      - type: "scale_up"
+        value: "memory"
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Response Time Alerts
+  - name: "Slow Response Time - Backend"
+    service: "backend"
+    metric: "response_time"
+    threshold: 2000
+    operator: ">"
+    duration: "3m"
+    severity: "warning"
+    description: "Backend API response time is above 2 seconds"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical Response Time - Backend"
+    service: "backend"
+    metric: "response_time"
+    threshold: 5000
+    operator: ">"
+    duration: "1m"
+    severity: "critical"
+    description: "Backend API response time is critically slow"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Error Rate Alerts
+  - name: "High Error Rate - Backend"
+    service: "backend"
+    metric: "error_rate"
+    threshold: 1
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Backend error rate is above 1%"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical Error Rate - Backend"
+    service: "backend"
+    metric: "error_rate"
+    threshold: 5
+    operator: ">"
+    duration: "2m"
+    severity: "critical"
+    description: "Backend error rate is critically high"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Database Connection Alerts
+  - name: "High Database Connections"
+    service: "postgres"
+    metric: "connections"
+    threshold: 150
+    operator: ">"
+    duration: "3m"
+    severity: "warning"
+    description: "Database connections are approaching limit"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical Database Connections"
+    service: "postgres"
+    metric: "connections"
+    threshold: 180
+    operator: ">"
+    duration: "1m"
+    severity: "critical"
+    description: "Database connections are at critical level"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Database Performance Alerts
+  - name: "Slow Database Queries"
+    service: "postgres"
+    metric: "query_time"
+    threshold: 1000
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Database queries are taking too long"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  # Redis Memory Alerts
+  - name: "High Redis Memory Usage"
+    service: "redis"
+    metric: "memory_usage"
+    threshold: 80
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Redis memory usage is above 80%"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Critical Redis Memory Usage"
+    service: "redis"
+    metric: "memory_usage"
+    threshold: 95
+    operator: ">"
+    duration: "2m"
+    severity: "critical"
+    description: "Redis memory usage is critically high"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email", "sms"]
+
+  # Frontend Performance Alerts
+  - name: "High Frontend Response Time"
+    service: "frontend"
+    metric: "response_time"
+    threshold: 3000
+    operator: ">"
+    duration: "3m"
+    severity: "warning"
+    description: "Frontend response time is above 3 seconds"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+  - name: "Frontend Error Rate"
+    service: "frontend"
+    metric: "error_rate"
+    threshold: 2
+    operator: ">"
+    duration: "5m"
+    severity: "warning"
+    description: "Frontend error rate is above 2%"
+    actions:
+      - type: "notification"
+        channels: ["slack", "email"]
+
+# Notification Channels
+notification_channels:
+  slack:
+    webhook_url: "${{ SLACK_WEBHOOK_URL }}"
+    channel: "#alerts"
+    username: "Railway Monitor"
+    icon_emoji: ":warning:"
+
+  email:
+    smtp_host: "${{ SMTP_HOST }}"
+    smtp_port: "${{ SMTP_PORT }}"
+    smtp_user: "${{ SMTP_USER }}"
+    smtp_pass: "${{ SMTP_PASS }}"
+    from_email: "alerts@yourdomain.com"
+    to_emails: ["devops@yourdomain.com", "engineering@yourdomain.com"]
+
+  sms:
+    provider: "twilio"
+    account_sid: "${{ TWILIO_ACCOUNT_SID }}"
+    auth_token: "${{ TWILIO_AUTH_TOKEN }}"
+    from_number: "${{ TWILIO_FROM_NUMBER }}"
+    to_numbers: ["+1234567890", "+0987654321"]
+
+# Escalation Policies
+escalation_policies:
+  - name: "Standard Escalation"
+    steps:
+      - delay: "5m"
+        channels: ["slack"]
+      - delay: "15m"
+        channels: ["email"]
+      - delay: "30m"
+        channels: ["sms"]
+
+  - name: "Critical Escalation"
+    steps:
+      - delay: "2m"
+        channels: ["slack", "email"]
+      - delay: "5m"
+        channels: ["sms"]
+
+# Maintenance Windows
+maintenance_windows:
+  - name: "Weekly Maintenance"
+    schedule: "0 2 * * 1"  # Monday 2 AM UTC
+    duration: "2h"
+    services: ["backend", "frontend", "postgres", "redis"]
+    suppress_alerts: true
+
+  - name: "Monthly Database Maintenance"
+    schedule: "0 3 1 * *"  # 1st of month 3 AM UTC
+    duration: "4h"
+    services: ["postgres"]
+    suppress_alerts: true
+
+# SOC2 Compliance Monitoring
+soc2_compliance:
+  enabled: true
+  audit_logging: true
+  retention_days: 2555
+  compliance_checks:
+    - name: "Audit Log Integrity"
+      schedule: "0 */6 * * *"  # Every 6 hours
+      check_type: "log_verification"
+
+    - name: "Access Control Verification"
+      schedule: "0 9 * * *"  # Daily 9 AM UTC
+      check_type: "permission_audit"
+
+    - name: "Data Encryption Check"
+      schedule: "0 12 * * *"  # Daily 12 PM UTC
+      check_type: "encryption_verification"
+
+    - name: "Backup Verification"
+      schedule: "0 6 * * *"  # Daily 6 AM UTC
+      check_type: "backup_integrity"
+
+# Performance Baselines
+performance_baselines:
+  backend:
+    response_time: 200  # ms
+    throughput: 1000    # requests/min
+    error_rate: 0.1     # percentage
+
+  frontend:
+    response_time: 500  # ms
+    throughput: 2000    # requests/min
+    error_rate: 0.5     # percentage
+
+  postgres:
+    query_time: 100     # ms
+    connections: 100    # active connections
+    cache_hit_ratio: 95 # percentage
+
+  redis:
+    memory_usage: 70    # percentage
+    hit_rate: 90        # percentage
+    response_time: 10   # ms
+
+# Auto-scaling Rules
+auto_scaling:
+  backend:
+    cpu_threshold: 70
+    memory_threshold: 75
+    min_instances: 2
+    max_instances: 10
+    scale_up_factor: 2
+    scale_down_factor: 0.5
+
+  frontend:
+    cpu_threshold: 60
+    memory_threshold: 70
+    min_instances: 1
+    max_instances: 5
+    scale_up_factor: 2
+    scale_down_factor: 0.5
+
+# Health Check Configuration
+health_checks:
+  backend:
+    endpoint: "/api/health"
+    timeout: 30
+    interval: 30
+    retries: 3
+
+  frontend:
+    endpoint: "/"
+    timeout: 30
+    interval: 30
+    retries: 3
+
+  postgres:
+    endpoint: "/ready"
+    timeout: 60
+    interval: 60
+    retries: 5
+
+  redis:
+    endpoint: "/ping"
+    timeout: 10
+    interval: 30
+    retries: 3
+
+# Dashboard Configuration
+dashboards:
+  - name: "Production Overview"
+    services: ["backend", "frontend", "postgres", "redis"]
+    metrics:
+      - "cpu_usage"
+      - "memory_usage"
+      - "response_time"
+      - "error_rate"
+    refresh_interval: 30
+
+  - name: "Database Performance"
+    services: ["postgres"]
+    metrics:
+      - "connections"
+      - "query_time"
+      - "cache_hit_ratio"
+      - "deadlocks"
+    refresh_interval: 60
+
+  - name: "Application Performance"
+    services: ["backend", "frontend"]
+    metrics:
+      - "response_time"
+      - "throughput"
+      - "error_rate"
+      - "active_users"
+    refresh_interval: 30
+
+  - name: "SOC2 Compliance"
+    services: ["backend", "postgres"]
+    metrics:
+      - "audit_events"
+      - "security_incidents"
+      - "compliance_score"
+      - "access_violations"
+    refresh_interval: 300

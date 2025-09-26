@@ -1,0 +1,155 @@
+# Backend Service Configuration for Railways
+# Optimized for tRPC + Prisma + Multi-tenant B2B SaaS
+
+[build]
+builder = "nixpacks"
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "npm start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+[environments.production]
+variables = [
+    "NODE_ENV=production",
+    "PORT=3000",
+    "MAX_TENANTS_PER_CONNECTION=200",
+    "TENANT_ISOLATION_ENABLED=true",
+    "CROSS_TENANT_QUERIES_ENABLED=false",
+    "ENABLE_AUDIT_LOGGING=true",
+    "AUDIT_LOG_RETENTION_DAYS=2555",
+    "ENABLE_PERFORMANCE_MONITORING=true",
+    "DATABASE_POOL_MIN=10",
+    "DATABASE_POOL_MAX=50",
+    "DATABASE_POOL_TIMEOUT=20",
+    "DATABASE_POOL_IDLE_TIMEOUT=300",
+    "REDIS_TTL=3600",
+    "REDIS_SESSION_TTL=86400"
+]
+
+[environments.staging]
+variables = [
+    "NODE_ENV=staging",
+    "PORT=3000",
+    "MAX_TENANTS_PER_CONNECTION=50",
+    "TENANT_ISOLATION_ENABLED=true",
+    "CROSS_TENANT_QUERIES_ENABLED=false",
+    "ENABLE_AUDIT_LOGGING=true",
+    "AUDIT_LOG_RETENTION_DAYS=365",
+    "ENABLE_PERFORMANCE_MONITORING=true",
+    "DATABASE_POOL_MIN=5",
+    "DATABASE_POOL_MAX=25",
+    "DATABASE_POOL_TIMEOUT=20",
+    "DATABASE_POOL_IDLE_TIMEOUT=300",
+    "REDIS_TTL=3600",
+    "REDIS_SESSION_TTL=86400"
+]
+
+[environments.development]
+variables = [
+    "NODE_ENV=development",
+    "PORT=3000",
+    "MAX_TENANTS_PER_CONNECTION=10",
+    "TENANT_ISOLATION_ENABLED=true",
+    "CROSS_TENANT_QUERIES_ENABLED=false",
+    "ENABLE_AUDIT_LOGGING=true",
+    "AUDIT_LOG_RETENTION_DAYS=30",
+    "ENABLE_PERFORMANCE_MONITORING=false",
+    "DATABASE_POOL_MIN=2",
+    "DATABASE_POOL_MAX=10",
+    "DATABASE_POOL_TIMEOUT=20",
+    "DATABASE_POOL_IDLE_TIMEOUT=300",
+    "REDIS_TTL=3600",
+    "REDIS_SESSION_TTL=86400"
+]
+
+# Database connection optimization for multi-tenancy
+[database]
+poolMin = 10
+poolMax = 50
+poolTimeout = 20
+poolIdleTimeout = 300
+connectionLimit = 100
+
+# Redis configuration for caching and sessions
+[redis]
+ttl = 3600
+sessionTtl = 86400
+maxMemory = "1GB"
+maxMemoryPolicy = "allkeys-lru"
+
+# tRPC specific optimizations
+[trpc]
+maxBatchSize = 50
+maxResponseSize = "10MB"
+enableCompression = true
+enableLogging = true
+
+# Performance monitoring
+[monitoring]
+enabled = true
+metricsPath = "/metrics"
+sampleRate = 0.1
+slowQueryThreshold = 1000
+
+# Security configurations
+[security]
+rateLimitWindowMs = 900000
+rateLimitMaxRequests = 1000
+corsOrigins = ["${CORS_ORIGIN}"]
+enableHelmet = true
+enableRateLimit = true
+
+# Audit logging for SOC2 compliance
+[audit]
+enabled = true
+retentionDays = 2555
+logLevel = "INFO"
+includeRequestBody = false
+includeResponseBody = false
+
+# Multi-tenancy settings
+[multitenancy]
+maxTenantsPerConnection = 200
+tenantIsolationEnabled = true
+crossTenantQueriesEnabled = false
+tenantContextRequired = true
+
+# Health checks
+[healthcheck]
+path = "/api/health"
+timeout = 30
+interval = 30
+retries = 3
+startPeriod = 40
+
+# Resource allocation
+[resources]
+cpu = 2
+memory = "2GB"
+disk = "10GB"
+
+# Backup configuration
+[backup]
+enabled = true
+schedule = "0 2 * * *"
+retention = "90 days"
+encryption = true
+
+# Environment variables template
+[variables]
+NODE_ENV = "production"
+PORT = "3000"
+DATABASE_URL = "${{ RAILWAY_STATIC_URL }}"
+REDIS_URL = "${{ REDIS_URL }}"
+BETTER_AUTH_SECRET = "${{ BETTER_AUTH_SECRET }}"
+BETTER_AUTH_URL = "${{ BETTER_AUTH_URL }}"
+GOOGLE_GENERATIVE_AI_API_KEY = "${{ GOOGLE_GENERATIVE_AI_API_KEY }}"
+POLAR_ACCESS_TOKEN = "${{ POLAR_ACCESS_TOKEN }}"
+POLAR_SUCCESS_URL = "${{ POLAR_SUCCESS_URL }}"
+CORS_ORIGIN = "${{ CORS_ORIGIN }}"
+PROMETHEUS_URL = "${{ PROMETHEUS_URL }}"
+GRAFANA_URL = "${{ GRAFANA_URL }}"

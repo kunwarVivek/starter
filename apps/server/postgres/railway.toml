@@ -1,0 +1,192 @@
+# PostgreSQL Database Service Configuration for Railways
+# Optimized for Multi-tenant B2B SaaS with SOC2 Compliance
+
+[build]
+builder = "postgres:15-alpine"
+
+[deploy]
+startCommand = "docker-entrypoint.sh postgres"
+healthcheckPath = "/ready"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+[environments.production]
+variables = [
+    "POSTGRES_DB=boilerplate",
+    "POSTGRES_USER=postgres",
+    "POSTGRES_PASSWORD=${{ POSTGRES_PASSWORD }}",
+    "POSTGRES_HOST_AUTH_METHOD=scram-sha-256",
+    "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=scram-sha-256",
+    "POSTGRES_DB=boilerplate",
+    "POSTGRES_DB=boilerplate_test",
+    "POSTGRES_DB=boilerplate_analytics",
+    "POSTGRES_DB=boilerplate_audit"
+]
+
+# Production PostgreSQL configuration optimized for 10,000+ tenants
+[postgres.production]
+maxConnections = 2000
+sharedBuffers = "2GB"
+effectiveCacheSize = "6GB"
+maintenanceWorkMem = "512MB"
+checkpointCompletionTarget = 0.95
+walBuffers = "128MB"
+defaultStatisticsTarget = 1000
+randomPageCost = 1.1
+effectiveIoConcurrency = 400
+workMem = "32MB"
+minWalSize = "2GB"
+maxWalSize = "8GB"
+maxWorkerProcesses = 16
+maxParallelWorkersPerGather = 8
+maxParallelWorkers = 16
+maxParallelMaintenanceWorkers = 8
+
+# SOC2 compliance audit logging
+logStatement = "all"
+logMinDurationStatement = 1000
+logConnections = "on"
+logDisconnections = "on"
+logLockWaits = "on"
+logTempFiles = 0
+logAutovacuumMinDuration = 0
+
+# SSL/TLS configuration
+ssl = "on"
+sslCertFile = "/var/lib/postgresql/server.crt"
+sslKeyFile = "/var/lib/postgresql/server.key"
+
+# Multi-tenancy specific configurations
+[multitenancy]
+maxTenantsPerConnection = 200
+tenantIsolationEnabled = true
+rowLevelSecurityEnabled = true
+auditLoggingEnabled = true
+connectionPoolingEnabled = true
+
+# Connection pooling with PgBouncer
+[pgbouncer]
+maxClientConn = 3000
+defaultPoolSize = 100
+maxDbConnections = 400
+poolMode = "transaction"
+serverResetQuery = "DISCARD ALL"
+serverCheckDelay = 30
+serverCheckQuery = "select 1"
+serverLifetime = 3600
+serverIdleTimeout = 600
+serverConnectTimeout = 15
+serverLoginRetry = 3
+
+# Performance monitoring
+[monitoring]
+enabled = true
+queryStatsEnabled = true
+slowQueryThreshold = 1000
+deadlockDetectionEnabled = true
+connectionStatsEnabled = true
+
+# Backup configuration
+[backup]
+enabled = true
+schedule = "0 2 * * *"
+retentionDays = 90
+encryptionEnabled = true
+pointInTimeRecoveryEnabled = true
+fullBackupInterval = "24h"
+incrementalBackupInterval = "6h"
+
+# Security configurations
+[security]
+sslMode = "require"
+passwordEncryption = "scram-sha-256"
+authenticationMethod = "scram-sha-256"
+hostBasedAuthentication = "scram-sha-256"
+connectionLimit = 100
+idleTimeout = 300
+maxConnectionsPerUser = 50
+
+# Audit logging for SOC2 compliance
+[audit]
+enabled = true
+logLevel = "INFO"
+retentionDays = 2555
+includeSensitiveData = false
+includeQueryParameters = false
+includeUserContext = true
+includeTenantContext = true
+
+# Health checks
+[healthcheck]
+path = "/ready"
+timeout = 60
+interval = 30
+retries = 5
+startPeriod = 120
+
+# Resource allocation for production
+[resources]
+cpu = 4
+memory = "8GB"
+disk = "100GB"
+iops = 3000
+throughput = "125MB/s"
+
+# Environment variables template
+[variables]
+POSTGRES_DB = "boilerplate"
+POSTGRES_USER = "postgres"
+POSTGRES_PASSWORD = "${{ POSTGRES_PASSWORD }}"
+POSTGRES_HOST_AUTH_METHOD = "scram-sha-256"
+POSTGRES_INITDB_ARGS = "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+
+# Database initialization scripts
+[init]
+createDatabases = [
+    "boilerplate",
+    "boilerplate_test",
+    "boilerplate_analytics",
+    "boilerplate_audit"
+]
+
+createUsers = [
+    "boilerplate_user",
+    "boilerplate_readonly",
+    "boilerplate_analytics"
+]
+
+# Extensions for multi-tenancy and performance
+extensions = [
+    "uuid-ossp",
+    "pg_stat_statements",
+    "pg_buffercache",
+    "pg_prewarm",
+    "pg_trgm",
+    "btree_gist",
+    "intarray"
+]
+
+# Row Level Security policies for tenant isolation
+[rls]
+enabled = true
+defaultPolicy = "RESTRICTIVE"
+auditPolicy = true
+performanceOptimized = true
+
+# Query optimization
+[query]
+maxExecutionTime = 30000
+maxRowsReturned = 10000
+enableParallelQuery = true
+enableBitmapScan = true
+enableIndexScan = true
+enableSeqScan = false
+
+# Maintenance and optimization
+[maintenance]
+autovacuumEnabled = true
+autoanalyzeEnabled = true
+vacuumFullInterval = "7d"
+reindexInterval = "30d"
+statisticsUpdateInterval = "1h"

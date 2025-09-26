@@ -1,0 +1,229 @@
+# Redis Caching Service Configuration for Railways
+# Optimized for Multi-tenant B2B SaaS with High Performance
+
+[build]
+builder = "redis:7-alpine"
+
+[deploy]
+startCommand = "redis-server --appendonly yes"
+healthcheckPath = "/ping"
+healthcheckTimeout = 10
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+[environments.production]
+variables = [
+    "REDIS_PASSWORD=${{ REDIS_PASSWORD }}",
+    "REDIS_MAX_MEMORY=1gb",
+    "REDIS_MAX_MEMORY_POLICY=allkeys-lru",
+    "REDIS_SAVE=60 10000",
+    "REDIS_APPENDONLY=yes",
+    "REDIS_APPENDFSYNC=everysec",
+    "REDIS_TCP_KEEPALIVE=300",
+    "REDIS_TIMEOUT=300",
+    "REDIS_LAZYFREE_LAZY_EVICTION=no",
+    "REDIS_LAZYFREE_LAZY_EXPIRE=no",
+    "REDIS_LAZYFREE_LAZY_SERVER_DEL=no",
+    "REDIS_REPL_DISABLE_TCP_NODELAY=no",
+    "REDIS_REPL_BACKLOG_SIZE=1mb",
+    "REDIS_REPL_BACKLOG_TTL=3600",
+    "REDIS_MAX_CLIENTS=10000",
+    "REDIS_TCP_KEEPALIVE=60"
+]
+
+[environments.staging]
+variables = [
+    "REDIS_PASSWORD=${{ REDIS_PASSWORD }}",
+    "REDIS_MAX_MEMORY=512mb",
+    "REDIS_MAX_MEMORY_POLICY=allkeys-lru",
+    "REDIS_SAVE=300 100",
+    "REDIS_APPENDONLY=yes",
+    "REDIS_APPENDFSYNC=everysec",
+    "REDIS_TCP_KEEPALIVE=300",
+    "REDIS_TIMEOUT=300",
+    "REDIS_LAZYFREE_LAZY_EVICTION=no",
+    "REDIS_LAZYFREE_LAZY_EXPIRE=no",
+    "REDIS_LAZYFREE_LAZY_SERVER_DEL=no",
+    "REDIS_REPL_DISABLE_TCP_NODELAY=no",
+    "REDIS_REPL_BACKLOG_SIZE=1mb",
+    "REDIS_REPL_BACKLOG_TTL=3600",
+    "REDIS_MAX_CLIENTS=5000",
+    "REDIS_TCP_KEEPALIVE=60"
+]
+
+[environments.development]
+variables = [
+    "REDIS_PASSWORD=${{ REDIS_PASSWORD }}",
+    "REDIS_MAX_MEMORY=256mb",
+    "REDIS_MAX_MEMORY_POLICY=allkeys-lru",
+    "REDIS_SAVE=900 1",
+    "REDIS_APPENDONLY=yes",
+    "REDIS_APPENDFSYNC=everysec",
+    "REDIS_TCP_KEEPALIVE=300",
+    "REDIS_TIMEOUT=300",
+    "REDIS_LAZYFREE_LAZY_EVICTION=no",
+    "REDIS_LAZYFREE_LAZY_EXPIRE=no",
+    "REDIS_LAZYFREE_LAZY_SERVER_DEL=no",
+    "REDIS_REPL_DISABLE_TCP_NODELAY=no",
+    "REDIS_REPL_BACKLOG_SIZE=1mb",
+    "REDIS_REPL_BACKLOG_TTL=3600",
+    "REDIS_MAX_CLIENTS=1000",
+    "REDIS_TCP_KEEPALIVE=60"
+]
+
+# Redis production configuration for multi-tenancy
+[redis.production]
+maxMemory = "1GB"
+maxMemoryPolicy = "allkeys-lru"
+save = "60 10000"
+appendOnly = true
+appendFsync = "everysec"
+tcpKeepalive = 300
+timeout = 300
+lazyfreeLazyEviction = false
+lazyfreeLazyExpire = false
+lazyfreeLazyServerDel = false
+replDisableTcpNodelay = false
+replBacklogSize = "1MB"
+replBacklogTTL = 3600
+maxClients = 10000
+tcpKeepalive = 60
+
+# Performance optimizations
+[performance]
+ioThreads = 4
+ioThreadsDoReads = true
+luaTimeLimit = 5000
+slowlogLogSlowerThan = 10000
+slowlogMaxLen = 128
+hashMaxZiplistEntries = 512
+hashMaxZiplistValue = 64
+listMaxZiplistSize = -2
+listCompressDepth = 0
+setMaxIntsetEntries = 512
+zsetMaxZiplistEntries = 128
+zsetMaxZiplistValue = 64
+hllSparseMaxBytes = 3000
+activerehashing = true
+hz = 10
+
+# Memory management
+[memory]
+maxMemory = "1GB"
+maxMemoryPolicy = "allkeys-lru"
+maxMemorySamples = 5
+lazyfreeLazyEviction = false
+lazyfreeLazyExpire = false
+lazyfreeLazyServerDel = false
+
+# Persistence configuration
+[persistence]
+save = "60 10000"
+appendOnly = true
+appendFsync = "everysec"
+appendFilename = "appendonly.aof"
+autoAofRewritePercentage = 100
+autoAofRewriteMinSize = "64MB"
+aofRewriteIncrementalFsync = true
+noAppendFsyncOnRewrite = false
+
+# Security configuration
+[security]
+requirePass = true
+renameCommands = ["FLUSHDB", "FLUSHALL", "SHUTDOWN", "DEBUG", "CONFIG"]
+protectedMode = true
+timeout = 300
+tcpKeepalive = 300
+maxClients = 10000
+
+# Network configuration
+[network]
+port = 6379
+bind = "0.0.0.0"
+tcpKeepalive = 300
+timeout = 300
+maxClients = 10000
+
+# Monitoring and metrics
+[monitoring]
+enabled = true
+slowlogLogSlowerThan = 10000
+slowlogMaxLen = 128
+latencyMonitorThreshold = 100
+notifyKeyspaceEvents = "AKE"
+
+# Multi-tenancy support
+[multitenancy]
+namespaceSeparator = ":"
+tenantPrefixEnabled = true
+tenantIsolationEnabled = true
+maxTenantsPerConnection = 200
+tenantContextRequired = true
+
+# Caching strategies
+[cache]
+defaultTTL = 3600
+sessionTTL = 86400
+apiCacheTTL = 300
+staticAssetTTL = 86400
+userDataTTL = 1800
+tenantDataTTL = 3600
+
+# Health checks
+[healthcheck]
+path = "/ping"
+timeout = 10
+interval = 30
+retries = 3
+startPeriod = 30
+
+# Resource allocation
+[resources]
+cpu = 1
+memory = "1GB"
+disk = "10GB"
+
+# Backup configuration
+[backup]
+enabled = true
+schedule = "0 3 * * *"
+retentionDays = 30
+rdbCompression = true
+rdbChecksum = true
+
+# Environment variables template
+[variables]
+REDIS_PASSWORD = "${{ REDIS_PASSWORD }}"
+REDIS_MAX_MEMORY = "1gb"
+REDIS_MAX_MEMORY_POLICY = "allkeys-lru"
+REDIS_SAVE = "60 10000"
+REDIS_APPENDONLY = "yes"
+REDIS_APPENDFSYNC = "everysec"
+REDIS_TCP_KEEPALIVE = "300"
+REDIS_TIMEOUT = "300"
+REDIS_LAZYFREE_LAZY_EVICTION = "no"
+REDIS_LAZYFREE_LAZY_EXPIRE = "no"
+REDIS_LAZYFREE_LAZY_SERVER_DEL = "no"
+REDIS_REPL_DISABLE_TCP_NODELAY = "no"
+REDIS_REPL_BACKLOG_SIZE = "1mb"
+REDIS_REPL_BACKLOG_TTL = "3600"
+REDIS_MAX_CLIENTS = "10000"
+REDIS_TCP_KEEPALIVE = "60"
+
+# Redis modules for enhanced functionality
+[modules]
+enabled = [
+    "redisearch",
+    "redisjson",
+    "redistimeseries",
+    "redisgraph"
+]
+
+# Clustering configuration (for future scaling)
+[cluster]
+enabled = false
+replicasPerMaster = 1
+clusterNodeTimeout = 15000
+clusterSlaveValidityFactor = 10
+clusterMigrationBarrier = 1
+clusterRequireFullCoverage = true

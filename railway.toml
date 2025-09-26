@@ -1,0 +1,189 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+healthcheckPath = "/"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+startCommand = "npm run start"
+
+[services.backend]
+name = "boilerplate-backend"
+rootDir = "apps/server"
+buildCommand = "npm run build"
+startCommand = "npm start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30
+autoDeploy = true
+
+[services.backend.variables]
+NODE_ENV = "production"
+PORT = "3000"
+DATABASE_URL = "${{ RAILWAY_STATIC_URL }}"
+REDIS_URL = "${{ REDIS_URL }}"
+BETTER_AUTH_SECRET = "${{ BETTER_AUTH_SECRET }}"
+BETTER_AUTH_URL = "${{ BETTER_AUTH_URL }}"
+GOOGLE_GENERATIVE_AI_API_KEY = "${{ GOOGLE_GENERATIVE_AI_API_KEY }}"
+POLAR_ACCESS_TOKEN = "${{ POLAR_ACCESS_TOKEN }}"
+POLAR_SUCCESS_URL = "${{ POLAR_SUCCESS_URL }}"
+CORS_ORIGIN = "${{ CORS_ORIGIN }}"
+MAX_TENANTS_PER_CONNECTION = "200"
+TENANT_ISOLATION_ENABLED = "true"
+CROSS_TENANT_QUERIES_ENABLED = "false"
+ENABLE_AUDIT_LOGGING = "true"
+AUDIT_LOG_RETENTION_DAYS = "2555"
+ENABLE_PERFORMANCE_MONITORING = "true"
+DATABASE_POOL_MIN = "10"
+DATABASE_POOL_MAX = "50"
+DATABASE_POOL_TIMEOUT = "20"
+DATABASE_POOL_IDLE_TIMEOUT = "300"
+REDIS_TTL = "3600"
+REDIS_SESSION_TTL = "86400"
+
+[services.backend.resources]
+cpu = 2
+memory = "2GB"
+
+[services.frontend]
+name = "boilerplate-frontend"
+rootDir = "apps/web"
+buildCommand = "npm run build"
+startCommand = "npm run serve"
+healthcheckPath = "/"
+healthcheckTimeout = 30
+autoDeploy = true
+
+[services.frontend.variables]
+NODE_ENV = "production"
+VITE_SERVER_URL = "${{ VITE_SERVER_URL }}"
+VITE_APP_NAME = "Boilerplate SaaS"
+VITE_APP_VERSION = "1.0.0"
+VITE_ENVIRONMENT = "production"
+VITE_API_TIMEOUT = "10000"
+VITE_MAX_RETRIES = "3"
+VITE_RETRY_DELAY = "1000"
+VITE_ENABLE_ANALYTICS = "true"
+VITE_ENABLE_ERROR_REPORTING = "true"
+VITE_ENABLE_PERFORMANCE_MONITORING = "true"
+VITE_HSTS_ENABLED = "true"
+VITE_CSP_NONCE_ENABLED = "true"
+VITE_CDN_URL = "${{ VITE_CDN_URL }}"
+
+[services.frontend.resources]
+cpu = 1
+memory = "1GB"
+
+[services.postgres]
+name = "boilerplate-postgres"
+databaseName = "boilerplate"
+username = "postgres"
+autoDeploy = true
+
+[services.postgres.variables]
+POSTGRES_DB = "boilerplate"
+POSTGRES_USER = "postgres"
+POSTGRES_PASSWORD = "${{ POSTGRES_PASSWORD }}"
+
+[services.postgres.resources]
+cpu = 4
+memory = "8GB"
+
+[services.redis]
+name = "boilerplate-redis"
+autoDeploy = true
+
+[services.redis.variables]
+REDIS_PASSWORD = "${{ REDIS_PASSWORD }}"
+
+[services.redis.resources]
+cpu = 1
+memory = "1GB"
+
+[static]
+name = "boilerplate-static"
+rootDir = "apps/web/dist"
+autoDeploy = true
+
+[static.variables]
+NODE_ENV = "production"
+
+[static.resources]
+cpu = 0.5
+memory = "512MB"
+
+# Environment-specific configurations
+[environments.production]
+variables = [
+    "NODE_ENV=production",
+    "ENVIRONMENT=production",
+    "DEBUG=false",
+    "LOG_LEVEL=warn"
+]
+
+[environments.staging]
+variables = [
+    "NODE_ENV=staging",
+    "ENVIRONMENT=staging",
+    "DEBUG=true",
+    "LOG_LEVEL=info"
+]
+
+[environments.development]
+variables = [
+    "NODE_ENV=development",
+    "ENVIRONMENT=development",
+    "DEBUG=true",
+    "LOG_LEVEL=debug"
+]
+
+# Health check configurations
+[healthcheck]
+path = "/api/health"
+timeout = 30
+interval = 30
+retries = 3
+startPeriod = 40
+
+# Monitoring and alerting
+[monitoring]
+enabled = true
+metricsPath = "/metrics"
+alerts = [
+    "cpu_usage > 80%",
+    "memory_usage > 80%",
+    "response_time > 200ms",
+    "error_rate > 1%"
+]
+
+# Backup configuration
+[backup]
+enabled = true
+schedule = "0 2 * * *"
+retention = "90 days"
+encryption = true
+
+# Security configurations
+[security]
+sslRedirect = true
+hstsEnabled = true
+cspEnabled = true
+rateLimiting = true
+corsEnabled = true
+
+# Multi-tenancy settings
+[multitenancy]
+maxTenantsPerConnection = 200
+tenantIsolationEnabled = true
+crossTenantQueriesEnabled = false
+auditLoggingEnabled = true
+
+# Performance optimizations
+[performance]
+databasePoolMin = 10
+databasePoolMax = 50
+redisTTL = 3600
+redisSessionTTL = 86400
+cacheEnabled = true
+compressionEnabled = true
+cdnEnabled = true

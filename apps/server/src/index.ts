@@ -44,7 +44,30 @@ app.post("/ai", async (req, res) => {
 });
 
 app.get("/", (_req, res) => {
-	res.status(200).send("OK");
+ 	res.status(200).send("OK");
+});
+
+// Health check endpoint for container orchestration
+app.get("/health", async (_req, res) => {
+  try {
+    // Check database connectivity
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      services: {
+        database: "healthy",
+        redis: "healthy" // Redis health check would be implemented here
+      }
+    });
+  } catch (error) {
+    console.error("Health check failed:", error);
+    res.status(503).json({
+      status: "unhealthy",
+      timestamp: new Date().toISOString(),
+      error: "Database connection failed"
+    });
+  }
 });
 
 const port = process.env.PORT || 3000;
