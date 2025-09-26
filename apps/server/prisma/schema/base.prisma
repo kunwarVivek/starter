@@ -1,0 +1,1081 @@
+// Base schema - Common types, enums, and utilities
+// This file contains shared enums and types used across all domains
+
+// User Status Enums
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+  PENDING_VERIFICATION
+}
+
+// Organization Status Enums
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+// Notification Enums
+enum NotificationContentType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  WEBHOOK
+}
+
+enum RecipientType {
+  USER
+  EMAIL
+  PHONE
+  WEBHOOK
+  SYSTEM
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+}
+
+enum NotificationFrequency {
+  IMMEDIATE
+  HOURLY
+  DAILY
+  WEEKLY
+  NEVER
+}
+
+// Role and Permission Enums
+enum RoleScope {
+  GLOBAL
+  ORGANIZATION
+  TEAM
+}
+
+// Billing Enums
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+  QUARTERLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+  INCOMPLETE
+}
+
+enum BillingEventType {
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_UPDATED
+  SUBSCRIPTION_CANCELED
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  INVOICE_CREATED
+  INVOICE_PAID
+  INVOICE_OVERDUE
+  CREDIT_APPLIED
+  REFUND_ISSUED
+}
+
+enum BillingStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+}
+
+// Audit Enums
+enum ActorType {
+  USER
+  SYSTEM
+  SERVICE
+  API
+}
+
+enum AuditCategory {
+  AUTHENTICATION
+  AUTHORIZATION
+  DATA_ACCESS
+  DATA_MODIFICATION
+  SYSTEM
+  SECURITY
+  COMPLIANCE
+  BUSINESS
+}
+
+enum AuditSeverity {
+  DEBUG
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+enum AuditStatus {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+// Security Enums
+enum SSOProvider {
+  GOOGLE
+  MICROSOFT
+  AUTH0
+  OKTA
+  CUSTOM
+}
+
+enum SecurityPolicyType {
+  PASSWORD
+  SESSION
+  ACCESS_CONTROL
+  DATA_RETENTION
+  AUDIT
+  COMPLIANCE
+}
+
+enum SecurityViolationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ViolationStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+// Workflow Enums
+enum WorkflowTriggerType {
+  MANUAL
+  SCHEDULED
+  WEBHOOK
+  EVENT
+  API
+  TENANT_CREATED
+  TENANT_UPDATED
+  SUBSCRIPTION_CHANGED
+  USER_INVITED
+  TEAM_CREATED
+}
+
+enum WorkflowCategory {
+  TENANT_PROVISIONING
+  TENANT_LIFECYCLE
+  USER_MANAGEMENT
+  TEAM_MANAGEMENT
+  SUBSCRIPTION_MANAGEMENT
+  SECURITY
+  COMPLIANCE
+  MONITORING
+  CUSTOM
+}
+
+enum WorkflowPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum WorkflowExecutionStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+  RETRYING
+}
+
+enum WorkflowStepType {
+  ACTION
+  DECISION
+  PARALLEL
+  SUB_WORKFLOW
+  APPROVAL
+  NOTIFICATION
+  DATA_TRANSFORMATION
+  API_CALL
+  DATABASE_OPERATION
+  CUSTOM
+}
+
+enum WorkflowStepExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  RETRYING
+  TIMEOUT
+  CANCELLED
+}
+
+enum WorkflowVariableType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  DATE
+  ARRAY
+  SECRET
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  DEPRECATED
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  CRITICAL
+}
+
+// Feature Flag Enums
+enum FeatureFlagType {
+  BOOLEAN
+  STRING
+  NUMBER
+  JSON
+}
+
+// Additional enums from communication modules
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum IntegrationType {
+  COMMUNICATION
+  PROJECT_MANAGEMENT
+  VERSION_CONTROL
+  PAYMENT
+  ANALYTICS
+  SUPPORT
+  MARKETING
+  STORAGE
+  API
+  WEBHOOK
+  CUSTOM
+}
+
+enum IntegrationStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_AUTH
+  RATE_LIMITED
+}
+
+enum SSOStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_CONFIG
+}
+
+enum TeamTemplateCategory {
+  DEPARTMENT
+  PROJECT
+  ROLE_BASED
+  CUSTOM
+}
+
+enum OrganizationSettingCategory {
+  SECURITY
+  COMPLIANCE
+  FEATURES
+  INTEGRATIONS
+  WORKFLOWS
+  CUSTOM
+}
+
+enum SecurityPolicySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SecurityViolationStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+enum WorkflowType {
+  APPROVAL
+  PROVISIONING
+  DEPROVISIONING
+  ACCESS_REQUEST
+  CUSTOM
+}
+
+enum WorkflowTrigger {
+  USER_JOIN
+  USER_LEAVE
+  TEAM_CREATE
+  ROLE_CHANGE
+  MANUAL
+  SCHEDULED
+  EVENT
+}
+
+enum MetricType {
+  COUNTER
+  GAUGE
+  HISTOGRAM
+  SUMMARY
+}
+
+enum PeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum AssetType {
+  LOGO
+  FAVICON
+  ICON
+  IMAGE
+  FONT
+  CSS
+  JS
+  DOCUMENT
+}
+
+enum DomainEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  SANDBOX
+}
+
+enum SSLCertificateProvider {
+  LETSENCRYPT
+  AWS
+  CLOUDFLARE
+  CUSTOM
+}
+
+enum SSLStatus {
+  PENDING
+  ISSUED
+  RENEWING
+  EXPIRED
+  FAILED
+}
+
+enum CDNProvider {
+  CLOUDFLARE
+  AWS_CLOUDFRONT
+  AZURE_CDN
+  GOOGLE_CDN
+  CUSTOM
+}
+
+enum CDNStatus {
+  DISABLED
+  ENABLING
+  ENABLED
+  ERROR
+}
+
+enum DomainVerificationMethod {
+  DNS_TXT
+  DNS_CNAME
+  FILE_UPLOAD
+  META_TAG
+}
+
+enum DomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum BrandingAssetType {
+  LOGO
+  FAVICON
+  ICON
+  BRAND_GUIDELINES
+  COLOR_PALETTE
+  TYPOGRAPHY
+  TEMPLATE
+  MASCOT
+  PATTERN
+  PHOTOGRAPHY
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+enum CampaignType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  MULTI_CHANNEL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ExecutionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+enum RealtimeType {
+  WEBSOCKET
+  SERVER_SENT_EVENTS
+  WEBRTC
+  MQTT
+  CUSTOM
+}
+
+enum EmailProviderName {
+  SENDGRID
+  MAILGUN
+  AWS_SES
+  POSTMARK
+  RESEND
+  CUSTOM
+}
+
+enum HealthStatus {
+  HEALTHY
+  DEGRADED
+  UNHEALTHY
+  OFFLINE
+}
+
+enum EmailCampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum SMSProviderName {
+  TWILIO
+  AWS_SNS
+  MESSAGEBIRD
+  TELNYX
+  CUSTOM
+}
+
+enum SMSMessageType {
+  SMS
+  MMS
+}
+
+enum SMSStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  UNDELIVERED
+}
+
+enum PushProviderName {
+  FIREBASE
+  ONESIGNAL
+  AWS_SNS
+  AIRSHIP
+  CUSTOM
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
+  WEB
+  ALL
+}
+
+enum PushTargetType {
+  DEVICE_TOKEN
+  USER_ID
+  TOPIC
+  SEGMENT
+}
+
+enum PushStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  FAILED
+  EXPIRED
+}
+
+enum WebhookAuthType {
+  NONE
+  BASIC
+  BEARER
+  API_KEY
+  HMAC
+  CUSTOM
+}
+
+enum PersonalizationRuleType {
+  CONTENT_MODIFICATION
+  TEMPLATE_VARIABLE
+  CHANNEL_SELECTION
+  TIMING_OPTIMIZATION
+  A_B_TEST_VARIANT
+  USER_EXPERIENCE
+}
+
+enum ABTestType {
+  SUBJECT_LINE
+  CONTENT
+  TIMING
+  CHANNEL
+  TEMPLATE
+  PERSONALIZATION
+}
+
+enum ABTestStatus {
+  DRAFT
+  RUNNING
+  COMPLETED
+  CANCELLED
+  ANALYZING
+}
+
+enum ContentType {
+  EMAIL_SUBJECT
+  EMAIL_BODY
+  SMS_TEXT
+  PUSH_TITLE
+  PUSH_BODY
+  IN_APP_MESSAGE
+  BANNER
+  MODAL
+  TOOLTIP
+}
+
+enum PersonalizationEventType {
+  CONTENT_SHOWN
+  CONTENT_INTERACTED
+  VARIANT_ASSIGNED
+  PERSONALIZATION_APPLIED
+  USER_PREFERENCE_CHANGED
+  SEGMENT_ENTERED
+  SEGMENT_EXITED
+  A_B_TEST_EXPOSURE
+}
+
+enum VersionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ChangeType {
+  MAJOR
+  MINOR
+  PATCH
+}
+
+enum ChannelType {
+  CHAT
+  VOICE
+  VIDEO
+  SCREEN_SHARE
+  FILE_SHARE
+  ANNOUNCEMENT
+}
+
+enum ParticipantRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+  GUEST
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  AWAY
+  BUSY
+  OFFLINE
+  INVITED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
+  SYSTEM
+  TYPING
+  PRESENCE
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  EDITED
+  DELETED
+}
+
+enum VideoCallType {
+  ONE_ON_ONE
+  GROUP
+  WEBINAR
+  BROADCAST
+}
+
+enum VideoCallStatus {
+  INITIATED
+  RINGING
+  CONNECTED
+  DISCONNECTED
+  ENDED
+  FAILED
+  CANCELLED
+}
+
+enum ConnectionQuality {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  DISCONNECTED
+}
+
+enum SessionStatus {
+  CONNECTING
+  CONNECTED
+  RECONNECTING
+  DISCONNECTED
+  FAILED
+}
+
+enum WebRTCServerType {
+  TURN
+  STUN
+  SIGNALING
+  MEDIA
+  LOAD_BALANCER
+}
+
+enum WebRTCServerStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  ERROR
+  OVERLOADED
+}
+
+enum PresenceEventType {
+  USER_ONLINE
+  USER_OFFLINE
+  USER_AWAY
+  USER_BUSY
+  TYPING_START
+  TYPING_STOP
+  CHANNEL_JOIN
+  CHANNEL_LEAVE
+  MESSAGE_SENT
+  VIDEO_CALL_START
+  VIDEO_CALL_END
+}
+
+enum AnalyticsPeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum CommunicationEventType {
+  MESSAGE_SENT
+  MESSAGE_DELIVERED
+  MESSAGE_READ
+  NOTIFICATION_SENT
+  NOTIFICATION_DELIVERED
+  NOTIFICATION_OPENED
+  NOTIFICATION_CLICKED
+  CAMPAIGN_STARTED
+  CAMPAIGN_COMPLETED
+  WORKFLOW_STARTED
+  WORKFLOW_COMPLETED
+  USER_JOINED_CHANNEL
+  USER_LEFT_CHANNEL
+  VIDEO_CALL_STARTED
+  VIDEO_CALL_ENDED
+  SCREEN_SHARE_STARTED
+  SCREEN_SHARE_ENDED
+}
+
+enum PerformanceEntityType {
+  CAMPAIGN
+  WORKFLOW
+  CHANNEL
+  TEMPLATE
+  INTEGRATION
+  USER_SEGMENT
+  A_B_TEST
+}
+
+enum PerformanceCategory {
+  DELIVERY
+  ENGAGEMENT
+  CONVERSION
+  RETENTION
+  QUALITY
+  EFFICIENCY
+  RELIABILITY
+  SCALABILITY
+}
+
+enum TrendDirection {
+  UP
+  DOWN
+  STABLE
+  VOLATILE
+}
+
+enum QualityLevel {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+enum ReportType {
+  CAMPAIGN_PERFORMANCE
+  WORKFLOW_ANALYTICS
+  CHANNEL_ACTIVITY
+  USER_ENGAGEMENT
+  DELIVERY_METRICS
+  CONVERSION_FUNNEL
+  CUSTOM
+}
+
+enum ReportScheduleType {
+  MANUAL
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+}
+
+enum ReportDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  USER_DATA
+  EXTERNAL_API
+}
+
+enum ReportFormat {
+  JSON
+  CSV
+  PDF
+  HTML
+  EXCEL
+}
+
+enum ReportDestination {
+  EMAIL
+  WEBHOOK
+  STORAGE
+  DASHBOARD
+}
+
+enum ReportStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ERROR
+  ARCHIVED
+}
+
+enum DashboardType {
+  OVERVIEW
+  CAMPAIGN
+  WORKFLOW
+  REAL_TIME
+  ANALYTICS
+  PERFORMANCE
+  CUSTOM
+}
+
+enum WidgetType {
+  CHART
+  TABLE
+  METRIC
+  GAUGE
+  MAP
+  TEXT
+  IMAGE
+  VIDEO
+}
+
+enum WidgetDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  REAL_TIME_DATA
+  EXTERNAL_API
+}
+
+enum ReportExecutionStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+// Notification Template Version (referenced by communication modules)
+model NotificationTemplateVersion {
+  id String @id @default(cuid())
+  version String
+
+  // Template relationship
+  templateId String
+  template NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  // Version data
+  subjectTemplate String?
+  bodyTemplate String?
+  contentType NotificationContentType @default(EMAIL)
+  variables Json?
+
+  // Status
+  status TemplateVersionStatus @default(DRAFT)
+  isActive Boolean @default(false)
+
+  // Change tracking
+  changeType String?
+  changelog String?
+
+  // Creator
+  createdBy String
+  createdByUser User @relation("CreatedNotificationTemplateVersions", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([templateId])
+  @@index([status])
+  @@index([createdBy])
+  @@map("notification_template_version")
+}
+
+// Base Notification Template model (referenced by communication modules)
+model NotificationTemplate {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+
+  // Template content
+  subjectTemplate String
+  bodyTemplate    String
+  contentType     NotificationContentType @default(EMAIL)
+
+  // Template variables
+  variables Json?
+
+  // Settings
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications Notification[]
+  campaigns CommunicationCampaign[]
+  versions NotificationTemplateVersion[]
+
+  // Indexes
+  @@index([contentType])
+  @@map("notification_template")
+}
+
+// Base Notification model (referenced by communication modules)
+model Notification {
+  id String @id @default(cuid())
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Recipient information
+  recipientType RecipientType
+  recipientId   String
+  recipientName String?
+  recipientEmail String?
+  recipientPhone String?
+
+  // Notification content
+  subject String
+  body    String
+  metadata Json?
+
+  // Delivery settings
+  priority NotificationPriority @default(MEDIUM)
+  scheduledFor DateTime?
+
+  // Status tracking
+  status NotificationStatus @default(PENDING)
+  sentAt DateTime?
+  deliveredAt DateTime?
+  readAt DateTime?
+  failedAt DateTime?
+  failureReason String?
+
+  // Retry logic
+  maxRetries Int @default(3)
+  retryCount Int @default(0)
+  nextRetryAt DateTime?
+
+  // Provider information
+  provider String?
+  externalId String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  preferences NotificationPreference[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([recipientType, recipientId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@index([sentAt])
+  @@map("notification")
+}
+
+// Base Notification Preference model (referenced by communication modules)
+model NotificationPreference {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Notification types
+  notificationType String
+  channel         NotificationContentType
+
+  // Preferences
+  isEnabled Boolean @default(true)
+  frequency NotificationFrequency @default(IMMEDIATE)
+
+  // Channel-specific settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications Notification[]
+
+  // Indexes
+  @@unique([userId, notificationType, channel, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("notification_preference")
+}

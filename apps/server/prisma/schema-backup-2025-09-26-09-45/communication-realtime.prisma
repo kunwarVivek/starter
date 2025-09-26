@@ -1,0 +1,392 @@
+// Communication Real-time Models - Domain-Driven Design
+// Real-time communication: chat, channels, messages, video calling
+
+// Real-time Communication Models
+model CommunicationChannel {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Channel configuration
+  type ChannelType
+  config Json? // Channel-specific configuration
+
+  // Status
+  isActive Boolean @default(true)
+  isPublic Boolean @default(false)
+
+  // Security
+  encryptionEnabled Boolean @default(true)
+  moderationEnabled Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  messages CommunicationMessage[]
+  participants CommunicationChannelParticipant[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@map("communication_channel")
+}
+
+enum ChannelType {
+  CHAT
+  VOICE
+  VIDEO
+  SCREEN_SHARE
+  FILE_SHARE
+  ANNOUNCEMENT
+}
+
+model CommunicationChannelParticipant {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Participant information
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Guest participants
+  guestId String?
+  guestName String?
+  guestEmail String?
+
+  // Role and permissions
+  role ParticipantRole @default(MEMBER)
+  permissions Json?
+
+  // Status
+  status ParticipantStatus @default(ACTIVE)
+  lastSeenAt DateTime?
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+
+  // Device info
+  deviceInfo Json?
+
+  // Indexes
+  @@unique([channelId, userId])
+  @@unique([channelId, guestId])
+  @@index([channelId])
+  @@index([userId])
+  @@map("communication_channel_participant")
+}
+
+enum ParticipantRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+  GUEST
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  AWAY
+  BUSY
+  OFFLINE
+  INVITED
+}
+
+model CommunicationMessage {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Message content
+  type MessageType @default(TEXT)
+  content String
+  metadata Json? // Rich content, attachments, etc.
+
+  // Message threading
+  parentId String?
+  parent   CommunicationMessage? @relation("MessageThread", fields: [parentId], references: [id], onDelete: SetNull)
+  replies  CommunicationMessage[] @relation("MessageThread")
+
+  // Sender information
+  senderId String?
+  sender   User? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  senderName String? // For guest users or system messages
+
+  // Message status
+  status MessageStatus @default(SENT)
+  editedAt DateTime?
+  deletedAt DateTime?
+
+  // Delivery tracking
+  deliveredAt DateTime?
+  readAt DateTime?
+  readBy Json? // Array of user IDs who read the message
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([channelId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@index([parentId])
+  @@map("communication_message")
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
+  SYSTEM
+  TYPING
+  PRESENCE
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  EDITED
+  DELETED
+}
+
+// Video Calling Models
+model VideoCall {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Call details
+  callType VideoCallType @default(ONE_ON_ONE)
+  status VideoCallStatus @default(INITIATED)
+
+  // Participants
+  initiatorId String?
+  initiator   User? @relation("CallInitiator", fields: [initiatorId], references: [id], onDelete: SetNull)
+  participants Json? // Array of participant IDs
+
+  // Call configuration
+  config Json? // Video/audio settings, quality, etc.
+  settings Json? // Call-specific settings
+
+  // Recording
+  isRecorded Boolean @default(false)
+  recordingUrl String?
+  recordingStartedAt DateTime?
+  recordingEndedAt DateTime?
+
+  // Screen sharing
+  screenShareActive Boolean @default(false)
+  screenShareParticipantId String?
+  screenShareStartedAt DateTime?
+
+  // Quality metrics
+  qualityMetrics Json?
+
+  // Timestamps
+  startedAt DateTime?
+  endedAt DateTime?
+  duration Int? // in seconds
+
+  // Relationships
+  sessions VideoCallSession[]
+
+  // Indexes
+  @@index([channelId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("video_call")
+}
+
+enum VideoCallType {
+  ONE_ON_ONE
+  GROUP
+  WEBINAR
+  BROADCAST
+}
+
+enum VideoCallStatus {
+  INITIATED
+  RINGING
+  CONNECTED
+  DISCONNECTED
+  ENDED
+  FAILED
+  CANCELLED
+}
+
+model VideoCallSession {
+  id String @id @default(cuid())
+
+  // Call relationship
+  callId String
+  call   VideoCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  // Participant
+  participantId String?
+  participant   User? @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  participantName String? // For guest participants
+
+  // Session details
+  sessionId String @unique // WebRTC session ID
+  peerConnectionId String?
+
+  // Media tracks
+  audioTrackId String?
+  videoTrackId String?
+  screenTrackId String?
+
+  // Connection quality
+  connectionQuality ConnectionQuality @default(GOOD)
+  bitrate Int?
+  latency Int? // in milliseconds
+
+  // Device info
+  deviceInfo Json?
+  networkInfo Json?
+
+  // Status
+  status SessionStatus @default(CONNECTING)
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+
+  // Indexes
+  @@index([callId])
+  @@index([participantId])
+  @@index([status])
+  @@map("video_call_session")
+}
+
+enum ConnectionQuality {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  DISCONNECTED
+}
+
+enum SessionStatus {
+  CONNECTING
+  CONNECTED
+  RECONNECTING
+  DISCONNECTED
+  FAILED
+}
+
+// WebRTC Infrastructure Models
+model WebRTCServer {
+  id String @id @default(cuid())
+  name String
+  region String
+
+  // Server configuration
+  type WebRTCServerType
+  status WebRTCServerStatus @default(ACTIVE)
+
+  // Connection details
+  endpoint String
+  port Int @default(443)
+  protocol String @default("wss")
+
+  // Capacity and load
+  maxConnections Int @default(1000)
+  currentConnections Int @default(0)
+  loadPercentage Float @default(0)
+
+  // Configuration
+  config Json?
+  credentials Json? // Encrypted credentials
+
+  // Performance metrics
+  uptime Float @default(100) // percentage
+  averageLatency Int @default(0) // milliseconds
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Indexes
+  @@index([region])
+  @@index([status])
+  @@index([type])
+  @@map("webrtc_server")
+}
+
+enum WebRTCServerType {
+  TURN
+  STUN
+  SIGNALING
+  MEDIA
+  LOAD_BALANCER
+}
+
+enum WebRTCServerStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  ERROR
+  OVERLOADED
+}
+
+// Real-time Events and Presence
+model PresenceEvent {
+  id String @id @default(cuid())
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId String?
+
+  // Event details
+  eventType PresenceEventType
+  channelId String? // Optional channel context
+
+  // Event data
+  data Json?
+  metadata Json?
+
+  // Device and session info
+  sessionId String?
+  deviceId String?
+  ipAddress String?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([userId])
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([timestamp])
+  @@map("presence_event")
+}
+
+enum PresenceEventType {
+  USER_ONLINE
+  USER_OFFLINE
+  USER_AWAY
+  USER_BUSY
+  TYPING_START
+  TYPING_STOP
+  CHANNEL_JOIN
+  CHANNEL_LEAVE
+  MESSAGE_SENT
+  VIDEO_CALL_START
+  VIDEO_CALL_END
+}

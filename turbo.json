@@ -48,6 +48,35 @@
 		"db:down": {
 			"cache": false,
 			"persistent": true
+		},
+		"test": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*", "test/**/*", "**/*.test.{js,ts,jsx,tsx}", "**/*.spec.{js,ts,jsx,tsx}"],
+			"outputs": ["coverage/**"]
+		},
+		"test:watch": {
+			"cache": false,
+			"persistent": true
+		},
+		"test:coverage": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*", "test/**/*", "**/*.test.{js,ts,jsx,tsx}", "**/*.spec.{js,ts,jsx,tsx}"],
+			"outputs": ["coverage/**"]
+		},
+		"test:unit": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*", "test/**/*", "**/*.test.{js,ts,jsx,tsx}", "**/*.spec.{js,ts,jsx,tsx}"],
+			"outputs": ["coverage/**"]
+		},
+		"test:integration": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*", "test/**/*", "**/*.test.{js,ts,jsx,tsx}", "**/*.spec.{js,ts,jsx,tsx}"],
+			"outputs": ["coverage/**"]
+		},
+		"test:e2e": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*", "test/**/*", "e2e/**/*", "playwright.config.{js,ts}"],
+			"outputs": ["test-results/**", "playwright-report/**"]
 		}
 	}
 }

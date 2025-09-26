@@ -1,0 +1,131 @@
+// Audit & Compliance domain schema
+// This file contains all audit logging, compliance, and security policy models
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  // Event details
+  eventId String
+  event   AuditEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  // Actor information
+  actorId String
+  actorType ActorType
+
+  // Resource information
+  resourceType String
+  resourceId String?
+  action String
+
+  // Event data
+  description String
+  details Json?
+  status AuditStatus @default(INFO)
+
+  // Compliance and risk
+  complianceFlags String[]
+  riskScore Int @default(0)
+  requiresReview Boolean @default(false)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([eventId])
+  @@index([actorId, actorType])
+  @@index([resourceType, resourceId])
+  @@index([organizationId])
+  @@index([timestamp])
+  @@index([status])
+  @@map("audit_log")
+}
+
+model AuditEvent {
+  id String @id @default(cuid())
+  name String @unique
+  description String?
+  category AuditCategory
+  severity AuditSeverity @default(INFO)
+
+  // Event configuration
+  isActive Boolean @default(true)
+  retentionDays Int @default(90)
+
+  // Relationships
+  logs AuditLog[]
+
+  // Indexes
+  @@index([category])
+  @@index([severity])
+  @@map("audit_event")
+}
+
+model SecurityPolicy {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Policy configuration
+  policyType SecurityPolicyType
+  config Json?
+  rules Json?
+
+  // Status
+  isActive Boolean @default(true)
+  isEnforced Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  violations SecurityPolicyViolation[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([policyType])
+  @@index([isActive])
+  @@map("security_policy")
+}
+
+model SecurityPolicyViolation {
+  id String @id @default(cuid())
+
+  // Policy relationship
+  policyId String
+  policy   SecurityPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Violation details
+  violationType String
+  severity SecurityViolationSeverity
+  description String
+  details Json?
+
+  // Status
+  status ViolationStatus @default(OPEN)
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([policyId])
+  @@index([userId])
+  @@index([severity])
+  @@index([status])
+  @@map("security_policy_violation")
+}

@@ -1,0 +1,502 @@
+// Extended Whitelabelling Schema - Advanced Features
+model ThemeVariation {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Variation details
+  name        String
+  description String?
+  variantType ThemeVariantType @default(COLOR)
+
+  // Configuration
+  config Json
+  previewImageUrl String?
+
+  // A/B Testing
+  isControl    Boolean @default(false)
+  trafficSplit Int @default(50) // percentage 0-100
+  conversionRate Float?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([themeId])
+  @@index([variantType])
+  @@map("theme_variation")
+}
+
+enum ThemeVariantType {
+  COLOR
+  LAYOUT
+  TYPOGRAPHY
+  COMPONENT
+  FULL_THEME
+}
+
+model ThemeAnalytics {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Analytics data
+  metric     String
+  value      Float
+  period     String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  userAgent String?
+  ipAddress String?
+  sessionId String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([themeId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@map("theme_analytics")
+}
+
+model ThemeAsset {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Asset details
+  name        String
+  type        AssetType
+  url         String
+  fileName    String
+  fileSize    Int
+  mimeType    String
+
+  // Asset metadata
+  width  Int?
+  height Int?
+  alt    String?
+  title  String?
+
+  // Optimization
+  isOptimized Boolean @default(false)
+  cdnUrl      String?
+  cacheKey    String?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([themeId])
+  @@index([type])
+  @@map("theme_asset")
+}
+
+enum AssetType {
+  LOGO
+  FAVICON
+  ICON
+  IMAGE
+  FONT
+  CSS
+  JS
+  DOCUMENT
+}
+
+model CustomDomain {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Domain details
+  domain      String @unique
+  subdomain   String?
+  environment DomainEnvironment @default(PRODUCTION)
+
+  // DNS Configuration
+  dnsRecords Json?
+  cnameTarget String?
+  txtValue    String?
+
+  // SSL Configuration
+  sslCertificateId String?
+  sslProvider      SSLCertificateProvider?
+  sslStatus        SSLStatus @default(PENDING)
+  sslExpiresAt     DateTime?
+  autoRenew        Boolean @default(true)
+
+  // CDN Configuration
+  cdnProvider CDNProvider?
+  cdnConfig   Json?
+  cdnStatus   CDNStatus @default(DISABLED)
+
+  // Domain validation
+  isVerified   Boolean @default(false)
+  verificationToken String?
+  verificationMethod DomainVerificationMethod?
+
+  // Status and lifecycle
+  status DomainStatus @default(PENDING_VERIFICATION)
+  isActive Boolean @default(false)
+  isPrimary Boolean @default(false)
+
+  // Metadata
+  metadata Json?
+  notes    String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  verifiedAt DateTime?
+  activatedAt DateTime?
+
+  // Relationships
+  sslCertificates SSLCertificate[]
+  domainAnalytics DomainAnalytics[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([domain])
+  @@index([status])
+  @@index([environment])
+  @@map("custom_domain")
+}
+
+enum DomainEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  SANDBOX
+}
+
+enum SSLCertificateProvider {
+  LETSENCRYPT
+  AWS
+  CLOUDFLARE
+  CUSTOM
+}
+
+enum SSLStatus {
+  PENDING
+  ISSUED
+  RENEWING
+  EXPIRED
+  FAILED
+}
+
+enum CDNProvider {
+  CLOUDFLARE
+  AWS_CLOUDFRONT
+  AZURE_CDN
+  GOOGLE_CDN
+  CUSTOM
+}
+
+enum CDNStatus {
+  DISABLED
+  ENABLING
+  ENABLED
+  ERROR
+}
+
+enum DomainVerificationMethod {
+  DNS_TXT
+  DNS_CNAME
+  FILE_UPLOAD
+  META_TAG
+}
+
+enum DomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+model SSLCertificate {
+  id String @id @default(cuid())
+
+  // Domain relationship
+  domainId String
+  domain   CustomDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  // Certificate details
+  provider SSLCertificateProvider
+  certificate String
+  privateKey  String
+  chain       String?
+
+  // Certificate metadata
+  commonName String
+  altNames   String[]
+  serialNumber String?
+
+  // Validity
+  validFrom DateTime
+  validTo   DateTime
+  autoRenew Boolean @default(true)
+
+  // Status
+  status SSLStatus @default(PENDING)
+  isActive Boolean @default(false)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  issuedAt  DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([domainId])
+  @@index([status])
+  @@map("ssl_certificate")
+}
+
+model DomainAnalytics {
+  id String @id @default(cuid())
+
+  // Domain relationship
+  domainId String
+  domain   CustomDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  // Analytics data
+  metric     String
+  value      Float
+  period     String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  userAgent String?
+  ipAddress String?
+  country   String?
+  region    String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([domainId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@map("domain_analytics")
+}
+
+model BrandingAsset {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Asset details
+  name        String
+  type        BrandingAssetType
+  category    String?
+
+  // File information
+  originalName String
+  fileName     String
+  fileSize     Int
+  mimeType     String
+  url          String
+
+  // Asset specifications
+  width  Int?
+  height Int?
+  format String?
+  quality Int?
+
+  // Optimization
+  isOptimized Boolean @default(false)
+  cdnUrl      String?
+  cacheKey    String?
+
+  // Brand guidelines
+  brandGuidelines Json?
+  usageRestrictions String[]
+
+  // Status
+  isActive Boolean @default(true)
+  isApproved Boolean @default(false)
+
+  // Approval workflow
+  approvalStatus ApprovalStatus @default(PENDING)
+  approvedBy     String?
+  approvedAt     DateTime?
+  rejectionReason String?
+
+  // Metadata
+  metadata Json?
+  tags     String[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  uploadedAt DateTime @default(now())
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([approvalStatus])
+  @@map("branding_asset")
+}
+
+enum BrandingAssetType {
+  LOGO
+  FAVICON
+  ICON
+  BRAND_GUIDELINES
+  COLOR_PALETTE
+  TYPOGRAPHY
+  TEMPLATE
+  MASCOT
+  PATTERN
+  PHOTOGRAPHY
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+model MobileAppBranding {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // App Store Configuration
+  appStoreName String?
+  appStoreDescription String?
+  appStoreKeywords String[]
+  appStoreCategory String?
+  appStoreSubcategory String?
+
+  // App Icons
+  iosAppIconUrl String?
+  androidAppIconUrl String?
+  iosIconSet Json? // Multiple sizes for iOS
+  androidIconSet Json? // Multiple sizes for Android
+
+  // Splash Screens
+  iosSplashScreenUrl String?
+  androidSplashScreenUrl String?
+  splashScreenConfig Json?
+
+  // App Theme
+  primaryColor String?
+  secondaryColor String?
+  accentColor String?
+  statusBarStyle String?
+  navigationBarStyle String?
+
+  // Push Notifications
+  pushNotificationIconUrl String?
+  pushNotificationConfig Json?
+
+  // Deep Linking
+  customUrlScheme String?
+  associatedDomains String[]
+
+  // App Store Assets
+  appStoreScreenshots Json?
+  appStorePreviewVideo String?
+
+  // Status
+  isActive Boolean @default(false)
+  isApproved Boolean @default(false)
+
+  // Approval workflow
+  approvalStatus ApprovalStatus @default(PENDING)
+  approvedBy     String?
+  approvedAt     DateTime?
+  rejectionReason String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  submittedAt DateTime?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([approvalStatus])
+  @@map("mobile_app_branding")
+}
+
+model WhitelabelSettings {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // General Settings
+  enableCustomDomain Boolean @default(false)
+  enableMobileBranding Boolean @default(false)
+  enableThemeInheritance Boolean @default(false)
+  enableABTesting Boolean @default(false)
+
+  // Feature Flags
+  features Json?
+
+  // Limits and quotas
+  maxThemes Int @default(5)
+  maxDomains Int @default(3)
+  maxAssets Int @default(100)
+  maxStorage Int @default(1000000000) // 1GB in bytes
+
+  // Advanced Configuration
+  cdnConfig Json?
+  sslConfig Json?
+  assetOptimization Json?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("whitelabel_settings")
+}

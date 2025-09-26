@@ -1,0 +1,1799 @@
+// Communication schema - Consolidated communication domain models
+// This file contains all communication-related models and enums
+
+// Communication Workflow Models
+model CommunicationWorkflow {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Workflow settings
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+  triggerType WorkflowTriggerType @default(MANUAL)
+
+  // Workflow configuration
+  config Json? // Workflow steps, conditions, etc.
+
+  // Status and lifecycle
+  status WorkflowStatus @default(DRAFT)
+  version Int @default(1)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+
+  // Relationships
+  steps CommunicationWorkflowStep[]
+  executions CommunicationWorkflowExecution[]
+  campaigns CommunicationCampaign[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@map("communication_workflow")
+}
+
+model CommunicationWorkflowStep {
+  id String @id @default(cuid())
+
+  // Workflow relationship
+  workflowId String
+  workflow   CommunicationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Step configuration
+  name String
+  description String?
+  stepType WorkflowStepType
+  order Int
+
+  // Step settings
+  config Json? // Step-specific configuration
+  conditions Json? // Conditional logic for step execution
+
+  // Delay settings
+  delayMinutes Int @default(0)
+  delayType DelayType @default(FIXED)
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  executions CommunicationWorkflowStepExecution[]
+
+  // Indexes
+  @@index([workflowId])
+  @@index([order])
+  @@map("communication_workflow_step")
+}
+
+enum DelayType {
+  FIXED
+  RANDOM
+  BUSINESS_HOURS
+  USER_TIMEZONE
+}
+
+model CommunicationWorkflowExecution {
+  id String @id @default(cuid())
+
+  // Workflow relationship
+  workflowId String
+  workflow   CommunicationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Execution context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  triggeredBy String?
+  triggerEvent String?
+
+  // Execution data
+  context Json? // Variables and context for the execution
+  status WorkflowExecutionStatus @default(RUNNING)
+
+  // Progress tracking
+  currentStepId String?
+  progress Json? // Execution progress and results
+
+  // Timestamps
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  expiresAt DateTime?
+
+  // Relationships
+  stepExecutions CommunicationWorkflowStepExecution[]
+
+  // Indexes
+  @@index([workflowId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("communication_workflow_execution")
+}
+
+model CommunicationWorkflowStepExecution {
+  id String @id @default(cuid())
+
+  // Execution relationship
+  executionId String
+  execution   CommunicationWorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  // Step relationship
+  stepId String
+  step   CommunicationWorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  // Execution data
+  status StepExecutionStatus @default(PENDING)
+  result Json?
+  error String?
+
+  // Timing
+  startedAt DateTime?
+  completedAt DateTime?
+  duration Int? // in milliseconds
+
+  // Retry logic
+  retryCount Int @default(0)
+  maxRetries Int @default(3)
+
+  // Indexes
+  @@index([executionId])
+  @@index([stepId])
+  @@index([status])
+  @@map("communication_workflow_step_execution")
+}
+
+enum StepExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  RETRYING
+}
+
+// Campaign Management Models
+model CommunicationCampaign {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Campaign settings
+  type CampaignType @default(EMAIL)
+  status CampaignStatus @default(DRAFT)
+
+  // Scheduling
+  scheduledFor DateTime?
+  scheduledEnd DateTime?
+  timezone String @default("UTC")
+
+  // Targeting
+  targetAudience Json? // User segments, filters, etc.
+  targetCount Int @default(0)
+
+  // Content and templates
+  templateId String?
+  template   NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  // Workflow integration
+  workflowId String?
+  workflow   CommunicationWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  // Performance tracking
+  metrics Json? // Delivery rates, engagement, etc.
+
+  // Settings
+  settings Json?
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+
+  // Relationships
+  executions CommunicationCampaignExecution[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("communication_campaign")
+}
+
+model CommunicationCampaignExecution {
+  id String @id @default(cuid())
+
+  // Campaign relationship
+  campaignId String
+  campaign   CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // Execution context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Execution data
+  status ExecutionStatus @default(PENDING)
+  progress Json?
+
+  // Targeting results
+  targetCount Int @default(0)
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  readCount Int @default(0)
+  clickCount Int @default(0)
+
+  // Performance metrics
+  deliveryRate Float?
+  openRate Float?
+  clickRate Float?
+
+  // Timing
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+
+  // Error handling
+  errorCount Int @default(0)
+  lastError String?
+
+  // Indexes
+  @@index([campaignId])
+  @@index([status])
+  @@map("communication_campaign_execution")
+}
+
+// Analytics and Reporting Models
+model CommunicationAnalytics {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Analytics period
+  periodStart DateTime
+  periodEnd DateTime
+  periodType AnalyticsPeriodType @default(DAILY)
+
+  // Metrics
+  metrics Json // Comprehensive analytics data
+
+  // Dimensions
+  dimensions Json? // Breakdown by channel, campaign, etc.
+
+  // Performance indicators
+  kpis Json? // Key performance indicators
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([periodStart, periodEnd])
+  @@index([periodType])
+  @@map("communication_analytics")
+}
+
+model CommunicationEvent {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Event details
+  eventType CommunicationEventType
+  eventName String
+
+  // Event context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channelId String?
+  campaignId String?
+  workflowId String?
+
+  // Event data
+  properties Json?
+  metadata Json?
+
+  // Performance tracking
+  duration Int? // in milliseconds
+  success Boolean @default(true)
+  errorMessage String?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("communication_event")
+}
+
+// Performance Tracking Models
+model CommunicationPerformance {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Performance context
+  entityType PerformanceEntityType
+  entityId String // Campaign, workflow, channel, etc.
+
+  // Performance metrics
+  metricName String
+  metricValue Float
+  metricUnit String?
+
+  // Performance classification
+  category PerformanceCategory
+  subcategory String?
+
+  // Benchmarking
+  benchmarkValue Float?
+  benchmarkSource String?
+  percentileRank Float? // 0-100
+
+  // Trend analysis
+  trendDirection TrendDirection?
+  trendStrength Float? // 0-1
+  previousValue Float?
+  changePercentage Float?
+
+  // Quality indicators
+  qualityScore Float? // 0-100
+  qualityLevel QualityLevel?
+
+  // Metadata
+  metadata Json?
+  tags String[]
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+  periodStart DateTime
+  periodEnd DateTime
+
+  // Indexes
+  @@index([organizationId])
+  @@index([entityType, entityId])
+  @@index([metricName])
+  @@index([category])
+  @@index([recordedAt])
+  @@map("communication_performance")
+}
+
+// Reporting Models
+model CommunicationReport {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Report configuration
+  type ReportType
+  config Json? // Report parameters, filters, etc.
+
+  // Schedule configuration
+  scheduleType ReportScheduleType @default(MANUAL)
+  scheduleConfig Json? // Cron expression, frequency, etc.
+  nextRunAt DateTime?
+
+  // Data configuration
+  dataSource ReportDataSource
+  query Json? // Query parameters
+  filters Json?
+
+  // Output configuration
+  format ReportFormat @default(JSON)
+  destination ReportDestination?
+
+  // Status
+  status ReportStatus @default(DRAFT)
+  isActive Boolean @default(true)
+
+  // Execution tracking
+  lastRunAt DateTime?
+  lastSuccessAt DateTime?
+  executionCount Int @default(0)
+  averageExecutionTime Int? // in seconds
+
+  // Results
+  lastResult Json?
+  resultSize Int? // in bytes
+  resultCount Int?
+
+  // Error handling
+  lastError String?
+  errorCount Int @default(0)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  executions CommunicationReportExecution[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([status])
+  @@index([scheduleType])
+  @@index([nextRunAt])
+  @@map("communication_report")
+}
+
+model CommunicationReportExecution {
+  id String @id @default(cuid())
+
+  // Report relationship
+  reportId String
+  report   CommunicationReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  // Execution details
+  status ReportExecutionStatus @default(RUNNING)
+  progress Float @default(0) // 0-100
+
+  // Execution parameters
+  parameters Json?
+  filters Json?
+
+  // Results
+  result Json?
+  resultSize Int? // in bytes
+  resultCount Int?
+
+  // Performance
+  executionTime Int // in milliseconds
+  memoryUsage Int? // in bytes
+  queryCount Int @default(0)
+
+  // Error handling
+  error String?
+  retryCount Int @default(0)
+
+  // Timestamps
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([reportId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("communication_report_execution")
+}
+
+// Dashboard Models
+model CommunicationDashboard {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Dashboard configuration
+  type DashboardType @default(OVERVIEW)
+  layout Json? // Widget positions and sizes
+  config Json? // Dashboard settings
+
+  // Access control
+  isPublic Boolean @default(false)
+  allowedRoles String[]
+  permissions Json?
+
+  // Status
+  isActive Boolean @default(true)
+  isDefault Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  widgets CommunicationDashboardWidget[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isActive])
+  @@map("communication_dashboard")
+}
+
+model CommunicationDashboardWidget {
+  id String @id @default(cuid())
+
+  // Dashboard relationship
+  dashboardId String
+  dashboard   CommunicationDashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  // Widget configuration
+  name String
+  type WidgetType
+  position Int
+
+  // Widget settings
+  config Json? // Widget-specific configuration
+  dataSource WidgetDataSource
+  query Json?
+
+  // Display settings
+  title String?
+  description String?
+  refreshInterval Int @default(300) // seconds
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([dashboardId])
+  @@index([type])
+  @@map("communication_dashboard_widget")
+}
+
+// External Integration Models
+model CommunicationIntegration {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Integration details
+  type IntegrationType
+  provider String // e.g., "sendgrid", "twilio", "firebase"
+
+  // Configuration
+  config Json? // API keys, endpoints, settings
+  credentials Json? // Encrypted credentials
+
+  // Status and settings
+  status IntegrationStatus @default(DISABLED)
+  isDefault Boolean @default(false)
+  rateLimits Json?
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  auditLogs AuditLog[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([provider])
+  @@index([status])
+  @@map("communication_integration")
+}
+
+// Email Integration Models
+model EmailProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName EmailProviderName
+  apiVersion String?
+
+  // Configuration
+  config Json? // Provider-specific settings
+  rateLimits Json?
+
+  // Templates and capabilities
+  supportedFeatures String[]
+  templateEngine String?
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int? // milliseconds
+  successRate Float? // percentage
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  templates EmailTemplate[]
+  campaigns EmailCampaign[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([healthStatus])
+  @@map("email_provider")
+}
+
+model EmailTemplate {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   EmailProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Template details
+  name String
+  description String?
+  category String?
+
+  // Template content
+  subject String
+  htmlContent String?
+  textContent String?
+  templateData Json? // Default template variables
+
+  // Variables
+  availableVariables Json?
+  requiredVariables String[]
+
+  // Status
+  isActive Boolean @default(true)
+  isApproved Boolean @default(false)
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([providerId])
+  @@index([category])
+  @@index([isActive])
+  @@map("email_template")
+}
+
+model EmailCampaign {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   EmailProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Campaign details
+  name String
+  description String?
+
+  // Template
+  templateId String?
+  template   EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  // Recipients
+  recipientCount Int @default(0)
+  recipients Json? // Email addresses or segments
+
+  // Scheduling
+  scheduledFor DateTime?
+  timezone String @default("UTC")
+
+  // Content
+  subject String
+  content Json? // Dynamic content variables
+
+  // Tracking
+  trackingEnabled Boolean @default(true)
+  clickTracking Boolean @default(true)
+  openTracking Boolean @default(true)
+
+  // Status
+  status EmailCampaignStatus @default(DRAFT)
+  externalId String? // Provider's campaign ID
+
+  // Results
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  openedCount Int @default(0)
+  clickedCount Int @default(0)
+  bouncedCount Int @default(0)
+  complainedCount Int @default(0)
+
+  // Performance
+  deliveryRate Float?
+  openRate Float?
+  clickRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sentAt DateTime?
+  completedAt DateTime?
+
+  // Indexes
+  @@index([providerId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("email_campaign")
+}
+
+// SMS Integration Models
+model SMSProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName SMSProviderName
+  apiVersion String?
+
+  // Configuration
+  config Json?
+  rateLimits Json?
+
+  // Capabilities
+  supportedFeatures String[]
+  maxMessageLength Int @default(160)
+  supportsMMS Boolean @default(false)
+  supportsConcatenation Boolean @default(true)
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int?
+  successRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  messages SMSMessage[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([healthStatus])
+  @@map("sms_provider")
+}
+
+model SMSMessage {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   SMSProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Message details
+  toNumber String
+  fromNumber String?
+  messageType SMSMessageType @default(SMS)
+
+  // Content
+  content String
+  mediaUrls String[] // For MMS
+
+  // Status tracking
+  status SMSStatus @default(QUEUED)
+  externalId String? // Provider's message ID
+
+  // Delivery tracking
+  sentAt DateTime?
+  deliveredAt DateTime?
+  readAt DateTime?
+
+  // Error handling
+  errorCode String?
+  errorMessage String?
+
+  // Metadata
+  metadata Json?
+  tags String[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([providerId])
+  @@index([toNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@map("sms_message")
+}
+
+// Push Notification Models
+model PushProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName PushProviderName
+  platform PushPlatform
+
+  // Configuration
+  config Json?
+  credentials Json? // FCM server key, APNs certificates, etc.
+
+  // Capabilities
+  supportedFeatures String[]
+  maxPayloadSize Int @default(4096)
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int?
+  successRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  notifications PushNotification[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([platform])
+  @@index([healthStatus])
+  @@map("push_provider")
+}
+
+model PushNotification {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   PushProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Notification details
+  title String
+  body String
+  imageUrl String?
+  actionUrl String?
+
+  // Targeting
+  targetType PushTargetType
+  targetIds String[] // Device tokens, user IDs, etc.
+
+  // Content
+  data Json? // Custom data payload
+  badge Int?
+  sound String?
+  category String?
+
+  // Scheduling
+  scheduledFor DateTime?
+  expiresAt DateTime?
+
+  // Status tracking
+  status PushStatus @default(PENDING)
+  externalId String?
+
+  // Delivery tracking
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  openedCount Int @default(0)
+  clickedCount Int @default(0)
+
+  // Error handling
+  errorCount Int @default(0)
+  lastError String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sentAt DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([providerId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("push_notification")
+}
+
+// Webhook Integration Models
+model WebhookEndpoint {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Endpoint details
+  name String
+  description String?
+  url String
+
+  // Authentication
+  authType WebhookAuthType @default(NONE)
+  authConfig Json? // API keys, tokens, etc.
+
+  // Events and triggers
+  events String[] // Event types to subscribe to
+  filters Json? // Event filters
+
+  // Configuration
+  headers Json?
+  timeout Int @default(30) // seconds
+  retryPolicy Json?
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Usage tracking
+  callCount Int @default(0)
+  successCount Int @default(0)
+  lastCalledAt DateTime?
+  averageResponseTime Int? // milliseconds
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  logs WebhookLog[]
+
+  // Indexes
+  @@index([integrationId])
+  @@index([isActive])
+  @@index([healthStatus])
+  @@map("webhook_endpoint")
+}
+
+model WebhookLog {
+  id String @id @default(cuid())
+
+  // Endpoint relationship
+  endpointId String
+  endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  // Request details
+  eventType String
+  requestId String?
+
+  // Request data
+  requestBody Json?
+  requestHeaders Json?
+
+  // Response data
+  responseBody Json?
+  responseHeaders Json?
+  statusCode Int?
+
+  // Performance
+  responseTime Int? // milliseconds
+  success Boolean @default(false)
+
+  // Error handling
+  error String?
+  retryCount Int @default(0)
+
+  // Timestamps
+  attemptedAt DateTime @default(now())
+  respondedAt DateTime?
+
+  // Indexes
+  @@index([endpointId])
+  @@index([eventType])
+  @@index([success])
+  @@index([attemptedAt])
+  @@map("webhook_log")
+}
+
+// Personalization Models
+model UserSegment {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Segment definition
+  definition Json? // Query/filter definition
+  userCount Int @default(0)
+
+  // Status
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  campaigns CommunicationCampaign[]
+  workflows CommunicationWorkflow[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("user_segment")
+}
+
+model PersonalizationRule {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Rule configuration
+  ruleType PersonalizationRuleType
+  conditions Json? // Rule conditions
+  actions Json? // Personalization actions
+
+  // Priority and execution
+  priority Int @default(0)
+  isActive Boolean @default(true)
+
+  // Testing
+  isTestRule Boolean @default(false)
+  testPercentage Float @default(0)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([ruleType])
+  @@index([isActive])
+  @@index([priority])
+  @@map("personalization_rule")
+}
+
+// A/B Testing Models
+model ABTest {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Test configuration
+  type ABTestType
+  status ABTestStatus @default(DRAFT)
+
+  // Variants
+  variants Json? // Test variants configuration
+
+  // Targeting
+  targetAudience Json?
+  sampleSize Int?
+
+  // Duration
+  startDate DateTime?
+  endDate DateTime?
+  durationDays Int?
+
+  // Results
+  results Json?
+  winnerVariant String?
+
+  // Settings
+  confidenceLevel Float @default(95.0)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  campaigns CommunicationCampaign[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("ab_test")
+}
+
+model ABTestVariant {
+  id String @id @default(cuid())
+
+  // Test relationship
+  testId String
+  test   ABTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  // Variant details
+  name String
+  description String?
+  variantKey String // e.g., "A", "B", "control"
+
+  // Variant configuration
+  config Json? // Variant-specific settings
+  weight Int @default(1) // Traffic allocation weight
+
+  // Performance metrics
+  impressions Int @default(0)
+  conversions Int @default(0)
+  conversionRate Float?
+  confidenceInterval Float?
+
+  // Status
+  isControl Boolean @default(false)
+  isWinner Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([testId])
+  @@index([variantKey])
+  @@map("ab_test_variant")
+}
+
+model ABTestAssignment {
+  id String @id @default(cuid())
+
+  // Test relationship
+  testId String
+  test   ABTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  anonymousId String?
+
+  // Assignment details
+  variantKey String
+  assignedAt DateTime @default(now())
+
+  // Conversion tracking
+  convertedAt DateTime?
+  conversionValue Float?
+
+  // Metadata
+  metadata Json?
+  userAgent String?
+  ipAddress String?
+
+  // Indexes
+  @@unique([testId, userId])
+  @@unique([testId, sessionId])
+  @@index([testId])
+  @@index([variantKey])
+  @@index([assignedAt])
+  @@map("ab_test_assignment")
+}
+
+// Localization Models
+model Localization {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Language and region
+  language String // ISO 639-1 language code
+  region String? // ISO 3166-1 country code
+  locale String // Combined language-region code
+
+  // Status
+  isActive Boolean @default(true)
+  isDefault Boolean @default(false)
+  fallbackLocale String?
+
+  // Configuration
+  config Json? // Localization settings
+  dateFormat String?
+  timeFormat String?
+  currency String?
+  timezone String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  strings LocalizationString[]
+  campaigns CommunicationCampaign[]
+  templates NotificationTemplateVersion[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([language])
+  @@index([locale])
+  @@index([isActive])
+  @@map("localization")
+}
+
+model LocalizationString {
+  id String @id @default(cuid())
+
+  // Localization relationship
+  localizationId String
+  localization   Localization @relation(fields: [localizationId], references: [id], onDelete: Cascade)
+
+  // String details
+  key String // Unique identifier for the string
+  context String? // Additional context for the string
+
+  // Translations
+  defaultValue String // Fallback value
+  translatedValue String? // Localized value
+
+  // String metadata
+  category String?
+  tags String[]
+  description String?
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Status
+  isActive Boolean @default(true)
+  requiresReview Boolean @default(false)
+
+  // Approval workflow
+  approvedBy String?
+  approvedAt DateTime?
+  reviewStatus ReviewStatus @default(PENDING)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@unique([localizationId, key, context])
+  @@index([localizationId])
+  @@index([key])
+  @@index([category])
+  @@index([reviewStatus])
+  @@map("localization_string")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+// Content Personalization Models
+model ContentVariant {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Content details
+  contentType ContentType
+  contentKey String // Identifier for the content piece
+
+  // Variant configuration
+  variantData Json? // The actual content variant
+  conditions Json? // Conditions for when to show this variant
+  priority Int @default(0)
+
+  // Targeting
+  targetSegments String[] // User segment IDs
+  userAttributes Json? // Required user attributes
+
+  // Performance tracking
+  impressions Int @default(0)
+  conversions Int @default(0)
+  conversionRate Float?
+
+  // Status
+  isActive Boolean @default(true)
+  isControl Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([contentType])
+  @@index([contentKey])
+  @@index([isActive])
+  @@map("content_variant")
+}
+
+model PersonalizationProfile {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String @unique
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Profile data
+  preferences Json? // User's personalization preferences
+  attributes Json? // User attributes for personalization
+  segments String[] // User segment memberships
+
+  // Behavior tracking
+  behaviorProfile Json? // User's behavior patterns
+  engagementScore Float? // Overall engagement score
+  lastActivityAt DateTime?
+
+  // Personalization settings
+  optedOut Boolean @default(false)
+  optedOutCategories String[]
+  preferredChannels String[]
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([userId])
+  @@index([engagementScore])
+  @@index([lastActivityAt])
+  @@map("personalization_profile")
+}
+
+model PersonalizationEvent {
+  id String @id @default(cuid())
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  anonymousId String?
+
+  // Event details
+  eventType PersonalizationEventType
+  eventName String
+
+  // Event context
+  contentId String? // Content that was personalized
+  variantId String? // Variant that was shown
+  campaignId String?
+  workflowId String?
+
+  // Event data
+  properties Json? // Event properties
+  context Json? // Additional context
+
+  // Performance impact
+  engagementScore Float?
+  conversionValue Float?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([userId])
+  @@index([eventType])
+  @@index([contentId])
+  @@index([timestamp])
+  @@map("personalization_event")
+}
+
+// Dynamic Content Models
+model DynamicContent {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Content configuration
+  contentType ContentType
+  template String? // Template for dynamic content
+  defaultContent Json? // Default content structure
+
+  // Variables and data sources
+  variables Json? // Available variables
+  dataSources Json? // Data sources for dynamic content
+
+  // Rules and conditions
+  rules Json? // Business rules for content generation
+  conditions Json? // Conditions for content display
+
+  // Caching and performance
+  cacheEnabled Boolean @default(true)
+  cacheDuration Int @default(3600) // seconds
+  cacheKey String?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  versions DynamicContentVersion[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([contentType])
+  @@index([isActive])
+  @@map("dynamic_content")
+}
+
+model DynamicContentVersion {
+  id String @id @default(cuid())
+
+  // Content relationship
+  contentId String
+  content   DynamicContent @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  // Version details
+  version Int
+  name String?
+  description String?
+
+  // Content data
+  contentData Json? // The actual dynamic content
+  variables Json? // Variable values for this version
+
+  // Approval workflow
+  status VersionStatus @default(DRAFT)
+  approvedBy String?
+  approvedAt DateTime?
+
+  // Change tracking
+  changeLog String?
+  changeType ChangeType @default(MINOR)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@unique([contentId, version])
+  @@index([contentId])
+  @@index([status])
+  @@map("dynamic_content_version")
+}
+
+// Real-time Communication Models
+model CommunicationChannel {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Channel configuration
+  type ChannelType
+  config Json? // Channel-specific configuration
+
+  // Status
+  isActive Boolean @default(true)
+  isPublic Boolean @default(false)
+
+  // Security
+  encryptionEnabled Boolean @default(true)
+  moderationEnabled Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  messages CommunicationMessage[]
+  participants CommunicationChannelParticipant[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@map("communication_channel")
+}
+
+model CommunicationChannelParticipant {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Participant information
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Guest participants
+  guestId String?
+  guestName String?
+  guestEmail String?
+
+  // Role and permissions
+  role ParticipantRole @default(MEMBER)
+  permissions Json?
+
+  // Status
+  status ParticipantStatus @default(ACTIVE)
+  lastSeenAt DateTime?
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+
+  // Device info
+  deviceInfo Json?
+
+  // Indexes
+  @@unique([channelId, userId])
+  @@unique([channelId, guestId])
+  @@index([channelId])
+  @@index([userId])
+  @@map("communication_channel_participant")
+}
+
+model CommunicationMessage {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Message content
+  type MessageType @default(TEXT)
+  content String
+  metadata Json? // Rich content, attachments, etc.
+
+  // Message threading
+  parentId String?
+  parent   CommunicationMessage? @relation("MessageThread", fields: [parentId], references: [id], onDelete: SetNull)
+  replies  CommunicationMessage[] @relation("MessageThread")
+
+  // Sender information
+  senderId String?
+  sender   User? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  senderName String? // For guest users or system messages
+
+  // Message status
+  status MessageStatus @default(SENT)
+  editedAt DateTime?
+  deletedAt DateTime?
+
+  // Delivery tracking
+  deliveredAt DateTime?
+  readAt DateTime?
+  readBy Json? // Array of user IDs who read the message
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([channelId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@index([parentId])
+  @@map("communication_message")
+}
+
+// Video Calling Models
+model VideoCall {
+  id String @id @default(cuid())
+
+  // Channel relationship
+  channelId String
+  channel   CommunicationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Call details
+  callType VideoCallType @default(ONE_ON_ONE)
+  status VideoCallStatus @default(INITIATED)
+
+  // Participants
+  initiatorId String?
+  initiator   User? @relation("CallInitiator", fields: [initiatorId], references: [id], onDelete: SetNull)
+  participants Json? // Array of participant IDs
+
+  // Call configuration
+  config Json? // Video/audio settings, quality, etc.
+  settings Json? // Call-specific settings
+
+  // Recording
+  isRecorded Boolean @default(false)
+  recordingUrl String?
+  recordingStartedAt DateTime?
+  recordingEndedAt DateTime?
+
+  // Screen sharing
+  screenShareActive Boolean @default(false)
+  screenShareParticipantId String?
+  screenShareStartedAt DateTime?
+
+  // Quality metrics
+  qualityMetrics Json?
+
+  // Timestamps
+  startedAt DateTime?
+  endedAt DateTime?
+  duration Int? // in seconds
+
+  // Relationships
+  sessions VideoCallSession[]
+
+  // Indexes
+  @@index([channelId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("video_call")
+}
+
+model VideoCallSession {
+  id String @id @default(cuid())
+
+  // Call relationship
+  callId String
+  call   VideoCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  // Participant
+  participantId String?
+  participant   User? @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  participantName String? // For guest participants
+
+  // Session details
+  sessionId String @unique // WebRTC session ID
+  peerConnectionId String?
+
+  // Media tracks
+  audioTrackId String?
+  videoTrackId String?
+  screenTrackId String?
+
+  // Connection quality
+  connectionQuality ConnectionQuality @default(GOOD)
+  bitrate Int?
+  latency Int? // in milliseconds
+
+  // Device info
+  deviceInfo Json?
+  networkInfo Json?
+
+  // Status
+  status SessionStatus @default(CONNECTING)
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+
+  // Indexes
+  @@index([callId])
+  @@index([participantId])
+  @@index([status])
+  @@map("video_call_session")
+}
+
+// WebRTC Infrastructure Models
+model WebRTCServer {
+  id String @id @default(cuid())
+  name String
+  region String
+
+  // Server configuration
+  type WebRTCServerType
+  status WebRTCServerStatus @default(ACTIVE)
+
+  // Connection details
+  endpoint String
+  port Int @default(443)
+  protocol String @default("wss")
+
+  // Capacity and load
+  maxConnections Int @default(1000)
+  currentConnections Int @default(0)
+  loadPercentage Float @default(0)
+
+  // Configuration
+  config Json?
+  credentials Json? // Encrypted credentials
+
+  // Performance metrics
+  uptime Float @default(100) // percentage
+  averageLatency Int @default(0) // milliseconds
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Indexes
+  @@index([region])
+  @@index([status])
+  @@index([type])
+  @@map("webrtc_server")
+}
+
+// Real-time Events and Presence
+model PresenceEvent {
+  id String @id @default(cuid())
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId String?
+
+  // Event details
+  eventType PresenceEventType
+  channelId String? // Optional channel context
+
+  // Event data
+  data Json?
+  metadata Json?
+
+  // Device and session info
+  sessionId String?
+  deviceId String?
+  ipAddress String?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([userId])
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([timestamp])
+  @@map("presence_event")
+}

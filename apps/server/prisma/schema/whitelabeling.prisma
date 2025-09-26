@@ -1,0 +1,214 @@
+// Whitelabeling domain schema
+// This file contains all whitelabeling, branding, and customization models
+
+// Advanced Whitelabelling models
+model Branding {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Branding configuration
+  primaryColor String?
+  secondaryColor String?
+  accentColor String?
+  logoUrl String?
+  faviconUrl String?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("branding")
+}
+
+model Theme {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Theme configuration
+  config Json?
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  variations ThemeVariation[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("theme")
+}
+
+model ThemeVariation {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Theme relationship
+  themeId String
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Variation configuration
+  config Json?
+  previewImageUrl String?
+  isActive Boolean @default(true)
+  isDefault Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([themeId])
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("theme_variation")
+}
+
+model CustomDomain {
+  id String @id @default(cuid())
+  domain String @unique
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Domain configuration
+  isPrimary Boolean @default(false)
+  isActive Boolean @default(false)
+  sslCertificate String?
+  sslPrivateKey String?
+
+  // DNS configuration
+  dnsRecords Json?
+  verificationToken String?
+  verifiedAt DateTime?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([domain])
+  @@index([isActive])
+  @@map("custom_domain")
+}
+
+model BrandingAsset {
+  id String @id @default(cuid())
+  name String
+  type String
+  url String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Asset metadata
+  fileSize Int?
+  mimeType String?
+  width Int?
+  height Int?
+  altText String?
+
+  // Asset configuration
+  isActive Boolean @default(true)
+  isPublic Boolean @default(false)
+  tags String[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isActive])
+  @@map("branding_asset")
+}
+
+model MobileAppBranding {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // App configuration
+  appName String?
+  appIcon String?
+  splashScreen String?
+  primaryColor String?
+  secondaryColor String?
+
+  // Platform-specific settings
+  iosBundleId String?
+  androidPackageName String?
+  appStoreUrl String?
+  playStoreUrl String?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("mobile_app_branding")
+}
+
+model WhitelabelSettings {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Whitelabel configuration
+  isEnabled Boolean @default(false)
+  customDomain String?
+  customBranding Boolean @default(false)
+
+  // Email settings
+  customEmailDomain String?
+  emailFromName String?
+  emailFromAddress String?
+
+  // Legal settings
+  customTermsOfService String?
+  customPrivacyPolicy String?
+  customSupportEmail String?
+
+  // Advanced settings
+  hidePoweredBy Boolean @default(false)
+  customFooterText String?
+  customLoadingScreen String?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isEnabled])
+  @@map("whitelabel_settings")
+}

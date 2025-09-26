@@ -1,6 +1,7 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth";
+import prisma from "../db";
 
 export async function createContext(opts: CreateExpressContextOptions) {
 	const session = await auth.api.getSession({
@@ -8,6 +9,8 @@ export async function createContext(opts: CreateExpressContextOptions) {
 	});
 	return {
 		session,
+		prisma,
+		req: opts.req,
 	};
 }
 

@@ -1,0 +1,458 @@
+// Communication Analytics Models - Domain-Driven Design
+// Analytics, reporting, and performance tracking
+
+// Analytics and Reporting Models
+model CommunicationAnalytics {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Analytics period
+  periodStart DateTime
+  periodEnd DateTime
+  periodType AnalyticsPeriodType @default(DAILY)
+
+  // Metrics
+  metrics Json // Comprehensive analytics data
+
+  // Dimensions
+  dimensions Json? // Breakdown by channel, campaign, etc.
+
+  // Performance indicators
+  kpis Json? // Key performance indicators
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([periodStart, periodEnd])
+  @@index([periodType])
+  @@map("communication_analytics")
+}
+
+enum AnalyticsPeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model CommunicationEvent {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Event details
+  eventType CommunicationEventType
+  eventName String
+
+  // Event context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channelId String?
+  campaignId String?
+  workflowId String?
+
+  // Event data
+  properties Json?
+  metadata Json?
+
+  // Performance tracking
+  duration Int? // in milliseconds
+  success Boolean @default(true)
+  errorMessage String?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("communication_event")
+}
+
+enum CommunicationEventType {
+  MESSAGE_SENT
+  MESSAGE_DELIVERED
+  MESSAGE_READ
+  NOTIFICATION_SENT
+  NOTIFICATION_DELIVERED
+  NOTIFICATION_OPENED
+  NOTIFICATION_CLICKED
+  CAMPAIGN_STARTED
+  CAMPAIGN_COMPLETED
+  WORKFLOW_STARTED
+  WORKFLOW_COMPLETED
+  USER_JOINED_CHANNEL
+  USER_LEFT_CHANNEL
+  VIDEO_CALL_STARTED
+  VIDEO_CALL_ENDED
+  SCREEN_SHARE_STARTED
+  SCREEN_SHARE_ENDED
+}
+
+// Performance Tracking Models
+model CommunicationPerformance {
+  id String @id @default(cuid())
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Performance context
+  entityType PerformanceEntityType
+  entityId String // Campaign, workflow, channel, etc.
+
+  // Performance metrics
+  metricName String
+  metricValue Float
+  metricUnit String?
+
+  // Performance classification
+  category PerformanceCategory
+  subcategory String?
+
+  // Benchmarking
+  benchmarkValue Float?
+  benchmarkSource String?
+  percentileRank Float? // 0-100
+
+  // Trend analysis
+  trendDirection TrendDirection?
+  trendStrength Float? // 0-1
+  previousValue Float?
+  changePercentage Float?
+
+  // Quality indicators
+  qualityScore Float? // 0-100
+  qualityLevel QualityLevel?
+
+  // Metadata
+  metadata Json?
+  tags String[]
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+  periodStart DateTime
+  periodEnd DateTime
+
+  // Indexes
+  @@index([organizationId])
+  @@index([entityType, entityId])
+  @@index([metricName])
+  @@index([category])
+  @@index([recordedAt])
+  @@map("communication_performance")
+}
+
+enum PerformanceEntityType {
+  CAMPAIGN
+  WORKFLOW
+  CHANNEL
+  TEMPLATE
+  INTEGRATION
+  USER_SEGMENT
+  A_B_TEST
+}
+
+enum PerformanceCategory {
+  DELIVERY
+  ENGAGEMENT
+  CONVERSION
+  RETENTION
+  QUALITY
+  EFFICIENCY
+  RELIABILITY
+  SCALABILITY
+}
+
+enum TrendDirection {
+  UP
+  DOWN
+  STABLE
+  VOLATILE
+}
+
+enum QualityLevel {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+// Reporting Models
+model CommunicationReport {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Report configuration
+  type ReportType
+  config Json? // Report parameters, filters, etc.
+
+  // Schedule configuration
+  scheduleType ReportScheduleType @default(MANUAL)
+  scheduleConfig Json? // Cron expression, frequency, etc.
+  nextRunAt DateTime?
+
+  // Data configuration
+  dataSource ReportDataSource
+  query Json? // Query parameters
+  filters Json?
+
+  // Output configuration
+  format ReportFormat @default(JSON)
+  destination ReportDestination?
+
+  // Status
+  status ReportStatus @default(DRAFT)
+  isActive Boolean @default(true)
+
+  // Execution tracking
+  lastRunAt DateTime?
+  lastSuccessAt DateTime?
+  executionCount Int @default(0)
+  averageExecutionTime Int? // in seconds
+
+  // Results
+  lastResult Json?
+  resultSize Int? // in bytes
+  resultCount Int?
+
+  // Error handling
+  lastError String?
+  errorCount Int @default(0)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  executions CommunicationReportExecution[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([status])
+  @@index([scheduleType])
+  @@index([nextRunAt])
+  @@map("communication_report")
+}
+
+enum ReportType {
+  CAMPAIGN_PERFORMANCE
+  WORKFLOW_ANALYTICS
+  CHANNEL_ACTIVITY
+  USER_ENGAGEMENT
+  DELIVERY_METRICS
+  CONVERSION_FUNNEL
+  CUSTOM
+}
+
+enum ReportScheduleType {
+  MANUAL
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+}
+
+enum ReportDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  USER_DATA
+  EXTERNAL_API
+}
+
+enum ReportFormat {
+  JSON
+  CSV
+  PDF
+  HTML
+  EXCEL
+}
+
+enum ReportDestination {
+  EMAIL
+  WEBHOOK
+  STORAGE
+  DASHBOARD
+}
+
+enum ReportStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ERROR
+  ARCHIVED
+}
+
+model CommunicationReportExecution {
+  id String @id @default(cuid())
+
+  // Report relationship
+  reportId String
+  report   CommunicationReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  // Execution details
+  status ReportExecutionStatus @default(RUNNING)
+  progress Float @default(0) // 0-100
+
+  // Execution parameters
+  parameters Json?
+  filters Json?
+
+  // Results
+  result Json?
+  resultSize Int? // in bytes
+  resultCount Int?
+
+  // Performance
+  executionTime Int // in milliseconds
+  memoryUsage Int? // in bytes
+  queryCount Int @default(0)
+
+  // Error handling
+  error String?
+  retryCount Int @default(0)
+
+  // Timestamps
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([reportId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("communication_report_execution")
+}
+
+enum ReportExecutionStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+// Dashboard Models
+model CommunicationDashboard {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Dashboard configuration
+  type DashboardType @default(OVERVIEW)
+  layout Json? // Widget positions and sizes
+  config Json? // Dashboard settings
+
+  // Access control
+  isPublic Boolean @default(false)
+  allowedRoles String[]
+  permissions Json?
+
+  // Status
+  isActive Boolean @default(true)
+  isDefault Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  widgets CommunicationDashboardWidget[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isActive])
+  @@map("communication_dashboard")
+}
+
+enum DashboardType {
+  OVERVIEW
+  CAMPAIGN
+  WORKFLOW
+  REAL_TIME
+  ANALYTICS
+  PERFORMANCE
+  CUSTOM
+}
+
+model CommunicationDashboardWidget {
+  id String @id @default(cuid())
+
+  // Dashboard relationship
+  dashboardId String
+  dashboard   CommunicationDashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  // Widget configuration
+  name String
+  type WidgetType
+  position Int
+
+  // Widget settings
+  config Json? // Widget-specific configuration
+  dataSource WidgetDataSource
+  query Json?
+
+  // Display settings
+  title String?
+  description String?
+  refreshInterval Int @default(300) // seconds
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([dashboardId])
+  @@index([type])
+  @@map("communication_dashboard_widget")
+}
+
+enum WidgetType {
+  CHART
+  TABLE
+  METRIC
+  GAUGE
+  MAP
+  TEXT
+  IMAGE
+  VIDEO
+}
+
+enum WidgetDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  REAL_TIME_DATA
+  EXTERNAL_API
+}

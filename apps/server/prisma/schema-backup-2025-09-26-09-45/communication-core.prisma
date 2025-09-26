@@ -1,0 +1,374 @@
+// Communication Core Models - Domain-Driven Design
+// Core communication functionality: workflows, campaigns, templates
+
+// Communication Workflow Models
+model CommunicationWorkflow {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Workflow settings
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+  triggerType WorkflowTriggerType @default(MANUAL)
+
+  // Workflow configuration
+  config Json? // Workflow steps, conditions, etc.
+
+  // Status and lifecycle
+  status WorkflowStatus @default(DRAFT)
+  version Int @default(1)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+
+  // Relationships
+  steps CommunicationWorkflowStep[]
+  executions CommunicationWorkflowExecution[]
+  campaigns CommunicationCampaign[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@map("communication_workflow")
+}
+
+enum WorkflowTriggerType {
+  MANUAL
+  EVENT_BASED
+  SCHEDULED
+  USER_ACTION
+  SYSTEM_EVENT
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model CommunicationWorkflowStep {
+  id String @id @default(cuid())
+
+  // Workflow relationship
+  workflowId String
+  workflow   CommunicationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Step configuration
+  name String
+  description String?
+  stepType WorkflowStepType
+  order Int
+
+  // Step settings
+  config Json? // Step-specific configuration
+  conditions Json? // Conditional logic for step execution
+
+  // Delay settings
+  delayMinutes Int @default(0)
+  delayType DelayType @default(FIXED)
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  executions CommunicationWorkflowStepExecution[]
+
+  // Indexes
+  @@index([workflowId])
+  @@index([order])
+  @@map("communication_workflow_step")
+}
+
+enum WorkflowStepType {
+  SEND_NOTIFICATION
+  WAIT
+  CONDITION
+  A_B_TEST
+  USER_ACTION
+  EXTERNAL_API_CALL
+  WEBHOOK
+}
+
+enum DelayType {
+  FIXED
+  RANDOM
+  BUSINESS_HOURS
+  USER_TIMEZONE
+}
+
+model CommunicationWorkflowExecution {
+  id String @id @default(cuid())
+
+  // Workflow relationship
+  workflowId String
+  workflow   CommunicationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Execution context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  triggeredBy String?
+  triggerEvent String?
+
+  // Execution data
+  context Json? // Variables and context for the execution
+  status WorkflowExecutionStatus @default(RUNNING)
+
+  // Progress tracking
+  currentStepId String?
+  progress Json? // Execution progress and results
+
+  // Timestamps
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  expiresAt DateTime?
+
+  // Relationships
+  stepExecutions CommunicationWorkflowStepExecution[]
+
+  // Indexes
+  @@index([workflowId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("communication_workflow_execution")
+}
+
+enum WorkflowExecutionStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  PAUSED
+}
+
+model CommunicationWorkflowStepExecution {
+  id String @id @default(cuid())
+
+  // Execution relationship
+  executionId String
+  execution   CommunicationWorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  // Step relationship
+  stepId String
+  step   CommunicationWorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  // Execution data
+  status StepExecutionStatus @default(PENDING)
+  result Json?
+  error String?
+
+  // Timing
+  startedAt DateTime?
+  completedAt DateTime?
+  duration Int? // in milliseconds
+
+  // Retry logic
+  retryCount Int @default(0)
+  maxRetries Int @default(3)
+
+  // Indexes
+  @@index([executionId])
+  @@index([stepId])
+  @@index([status])
+  @@map("communication_workflow_step_execution")
+}
+
+enum StepExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  RETRYING
+}
+
+// Campaign Management Models
+model CommunicationCampaign {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Campaign settings
+  type CampaignType @default(ONE_TIME)
+  status CampaignStatus @default(DRAFT)
+
+  // Scheduling
+  scheduledFor DateTime?
+  scheduledEnd DateTime?
+  timezone String @default("UTC")
+
+  // Targeting
+  targetAudience Json? // User segments, filters, etc.
+  targetCount Int @default(0)
+
+  // Content and templates
+  templateId String?
+  template   NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  // Workflow integration
+  workflowId String?
+  workflow   CommunicationWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  // Performance tracking
+  metrics Json? // Delivery rates, engagement, etc.
+
+  // Settings
+  settings Json?
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+
+  // Relationships
+  executions CommunicationCampaignExecution[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("communication_campaign")
+}
+
+enum CampaignType {
+  ONE_TIME
+  RECURRING
+  TRIGGERED
+  A_B_TEST
+  DRIP
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+model CommunicationCampaignExecution {
+  id String @id @default(cuid())
+
+  // Campaign relationship
+  campaignId String
+  campaign   CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // Execution context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Execution data
+  status CampaignExecutionStatus @default(PENDING)
+  progress Json?
+
+  // Targeting results
+  targetCount Int @default(0)
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  readCount Int @default(0)
+  clickCount Int @default(0)
+
+  // Performance metrics
+  deliveryRate Float?
+  openRate Float?
+  clickRate Float?
+
+  // Timing
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+
+  // Error handling
+  errorCount Int @default(0)
+  lastError String?
+
+  // Indexes
+  @@index([campaignId])
+  @@index([status])
+  @@map("communication_campaign_execution")
+}
+
+enum CampaignExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// Advanced Template Management
+model NotificationTemplateVersion {
+  id String @id @default(cuid())
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  // Version information
+  version Int
+  name String
+  description String?
+
+  // Content
+  subjectTemplate String
+  bodyTemplate    String
+  contentType     NotificationContentType
+
+  // Variables and metadata
+  variables Json?
+  metadata Json?
+
+  // Approval workflow
+  status TemplateVersionStatus @default(DRAFT)
+  approvalRequired Boolean @default(false)
+  approvedBy String?
+  approvedAt DateTime?
+
+  // Change tracking
+  changeLog String?
+  changeType TemplateChangeType @default(MINOR)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@unique([templateId, version])
+  @@index([templateId])
+  @@index([status])
+  @@map("notification_template_version")
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum TemplateChangeType {
+  MAJOR
+  MINOR
+  PATCH
+}

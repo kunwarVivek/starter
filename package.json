@@ -21,12 +21,34 @@
     "db:start": "turbo -F server db:start",
     "db:watch": "turbo -F server db:watch",
     "db:stop": "turbo -F server db:stop",
-    "db:down": "turbo -F server db:down"
+    "db:down": "turbo -F server db:down",
+    "test": "turbo test",
+    "test:watch": "turbo test:watch",
+    "test:coverage": "turbo test:coverage",
+    "test:web": "turbo -F web test",
+    "test:server": "turbo -F server test",
+    "test:native": "turbo -F native test",
+    "test:unit": "turbo test:unit",
+    "test:integration": "turbo test:integration",
+    "test:e2e": "turbo test:e2e"
   },
   "dependencies": {},
   "devDependencies": {
     "turbo": "^2.5.4",
-    "@biomejs/biome": "^2.2.0"
+    "@biomejs/biome": "^2.2.0",
+    "vitest": "^2.1.8",
+    "@vitest/coverage-v8": "^2.1.8",
+    "@vitest/ui": "^2.1.8",
+    "playwright": "^1.49.1",
+    "@playwright/test": "^1.49.1",
+    "jsdom": "^25.0.1",
+    "happy-dom": "^15.11.6",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/react-hooks": "^8.0.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/node": "^22.13.13",
+    "typescript": "^5.8.3"
   },
   "packageManager": "pnpm@10.14.0"
 }

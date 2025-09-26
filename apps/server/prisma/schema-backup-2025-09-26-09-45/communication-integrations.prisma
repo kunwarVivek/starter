@@ -1,0 +1,577 @@
+// Communication Integrations Models - Domain-Driven Design
+// External integrations: email, SMS, push notifications, chat platforms
+
+// External Integration Models
+model CommunicationIntegration {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Integration details
+  type IntegrationType
+  provider String // e.g., "sendgrid", "twilio", "firebase"
+
+  // Configuration
+  config Json? // API keys, endpoints, settings
+  credentials Json? // Encrypted credentials
+
+  // Status and settings
+  status IntegrationStatus @default(ACTIVE)
+  isDefault Boolean @default(false)
+  rateLimits Json?
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  auditLogs AuditLog[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([provider])
+  @@index([status])
+  @@map("communication_integration")
+}
+
+enum IntegrationType {
+  EMAIL
+  SMS
+  PUSH_NOTIFICATION
+  CHAT
+  VIDEO_CALLING
+  WEBHOOK
+  ANALYTICS
+  STORAGE
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  INACTIVE
+  ERROR
+  RATE_LIMITED
+  SUSPENDED
+}
+
+// Email Integration Models
+model EmailProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName EmailProviderName
+  apiVersion String?
+
+  // Configuration
+  config Json? // Provider-specific settings
+  rateLimits Json?
+
+  // Templates and capabilities
+  supportedFeatures String[]
+  templateEngine String?
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int? // milliseconds
+  successRate Float? // percentage
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  templates EmailTemplate[]
+  campaigns EmailCampaign[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([healthStatus])
+  @@map("email_provider")
+}
+
+enum EmailProviderName {
+  SENDGRID
+  MAILGUN
+  AWS_SES
+  POSTMARK
+  RESEND
+  CUSTOM
+}
+
+enum HealthStatus {
+  HEALTHY
+  DEGRADED
+  UNHEALTHY
+  OFFLINE
+}
+
+model EmailTemplate {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   EmailProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Template details
+  name String
+  description String?
+  category String?
+
+  // Template content
+  subject String
+  htmlContent String?
+  textContent String?
+  templateData Json? // Default template variables
+
+  // Variables
+  availableVariables Json?
+  requiredVariables String[]
+
+  // Status
+  isActive Boolean @default(true)
+  isApproved Boolean @default(false)
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([providerId])
+  @@index([category])
+  @@index([isActive])
+  @@map("email_template")
+}
+
+model EmailCampaign {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   EmailProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Campaign details
+  name String
+  description String?
+
+  // Template
+  templateId String?
+  template   EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  // Recipients
+  recipientCount Int @default(0)
+  recipients Json? // Email addresses or segments
+
+  // Scheduling
+  scheduledFor DateTime?
+  timezone String @default("UTC")
+
+  // Content
+  subject String
+  content Json? // Dynamic content variables
+
+  // Tracking
+  trackingEnabled Boolean @default(true)
+  clickTracking Boolean @default(true)
+  openTracking Boolean @default(true)
+
+  // Status
+  status EmailCampaignStatus @default(DRAFT)
+  externalId String? // Provider's campaign ID
+
+  // Results
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  openedCount Int @default(0)
+  clickedCount Int @default(0)
+  bouncedCount Int @default(0)
+  complainedCount Int @default(0)
+
+  // Performance
+  deliveryRate Float?
+  openRate Float?
+  clickRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sentAt DateTime?
+  completedAt DateTime?
+
+  // Indexes
+  @@index([providerId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("email_campaign")
+}
+
+enum EmailCampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+// SMS Integration Models
+model SMSProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName SMSProviderName
+  apiVersion String?
+
+  // Configuration
+  config Json?
+  rateLimits Json?
+
+  // Capabilities
+  supportedFeatures String[]
+  maxMessageLength Int @default(160)
+  supportsMMS Boolean @default(false)
+  supportsConcatenation Boolean @default(true)
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int?
+  successRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  messages SMSMessage[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([healthStatus])
+  @@map("sms_provider")
+}
+
+enum SMSProviderName {
+  TWILIO
+  AWS_SNS
+  MESSAGEBIRD
+  TELNYX
+  CUSTOM
+}
+
+model SMSMessage {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   SMSProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Message details
+  toNumber String
+  fromNumber String?
+  messageType SMSMessageType @default(SMS)
+
+  // Content
+  content String
+  mediaUrls String[] // For MMS
+
+  // Status tracking
+  status SMSStatus @default(QUEUED)
+  externalId String? // Provider's message ID
+
+  // Delivery tracking
+  sentAt DateTime?
+  deliveredAt DateTime?
+  readAt DateTime?
+
+  // Error handling
+  errorCode String?
+  errorMessage String?
+
+  // Metadata
+  metadata Json?
+  tags String[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([providerId])
+  @@index([toNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@map("sms_message")
+}
+
+enum SMSMessageType {
+  SMS
+  MMS
+}
+
+enum SMSStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  UNDELIVERED
+}
+
+// Push Notification Models
+model PushProvider {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String @unique
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Provider details
+  providerName PushProviderName
+  platform PushPlatform
+
+  // Configuration
+  config Json?
+  credentials Json? // FCM server key, APNs certificates, etc.
+
+  // Capabilities
+  supportedFeatures String[]
+  maxPayloadSize Int @default(4096)
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Performance metrics
+  averageDeliveryTime Int?
+  successRate Float?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  notifications PushNotification[]
+
+  // Indexes
+  @@index([providerName])
+  @@index([platform])
+  @@index([healthStatus])
+  @@map("push_provider")
+}
+
+enum PushProviderName {
+  FIREBASE
+  ONESIGNAL
+  AWS_SNS
+  AIRSHIP
+  CUSTOM
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
+  WEB
+  ALL
+}
+
+model PushNotification {
+  id String @id @default(cuid())
+
+  // Provider relationship
+  providerId String
+  provider   PushProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  // Notification details
+  title String
+  body String
+  imageUrl String?
+  actionUrl String?
+
+  // Targeting
+  targetType PushTargetType
+  targetIds String[] // Device tokens, user IDs, etc.
+
+  // Content
+  data Json? // Custom data payload
+  badge Int?
+  sound String?
+  category String?
+
+  // Scheduling
+  scheduledFor DateTime?
+  expiresAt DateTime?
+
+  // Status tracking
+  status PushStatus @default(PENDING)
+  externalId String?
+
+  // Delivery tracking
+  sentCount Int @default(0)
+  deliveredCount Int @default(0)
+  openedCount Int @default(0)
+  clickedCount Int @default(0)
+
+  // Error handling
+  errorCount Int @default(0)
+  lastError String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sentAt DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([providerId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("push_notification")
+}
+
+enum PushTargetType {
+  DEVICE_TOKEN
+  USER_ID
+  TOPIC
+  SEGMENT
+}
+
+enum PushStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  FAILED
+  EXPIRED
+}
+
+// Webhook Integration Models
+model WebhookEndpoint {
+  id String @id @default(cuid())
+
+  // Integration relationship
+  integrationId String
+  integration   CommunicationIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  // Endpoint details
+  name String
+  description String?
+  url String
+
+  // Authentication
+  authType WebhookAuthType @default(NONE)
+  authConfig Json? // API keys, tokens, etc.
+
+  // Events and triggers
+  events String[] // Event types to subscribe to
+  filters Json? // Event filters
+
+  // Configuration
+  headers Json?
+  timeout Int @default(30) // seconds
+  retryPolicy Json?
+
+  // Status
+  isActive Boolean @default(true)
+  healthStatus HealthStatus @default(HEALTHY)
+
+  // Usage tracking
+  callCount Int @default(0)
+  successCount Int @default(0)
+  lastCalledAt DateTime?
+  averageResponseTime Int? // milliseconds
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastHealthCheck DateTime?
+
+  // Relationships
+  logs WebhookLog[]
+
+  // Indexes
+  @@index([integrationId])
+  @@index([isActive])
+  @@index([healthStatus])
+  @@map("webhook_endpoint")
+}
+
+enum WebhookAuthType {
+  NONE
+  BASIC
+  BEARER
+  API_KEY
+  HMAC
+  CUSTOM
+}
+
+model WebhookLog {
+  id String @id @default(cuid())
+
+  // Endpoint relationship
+  endpointId String
+  endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  // Request details
+  eventType String
+  requestId String?
+
+  // Request data
+  requestBody Json?
+  requestHeaders Json?
+
+  // Response data
+  responseBody Json?
+  responseHeaders Json?
+  statusCode Int?
+
+  // Performance
+  responseTime Int? // milliseconds
+  success Boolean @default(false)
+
+  // Error handling
+  error String?
+  retryCount Int @default(0)
+
+  // Timestamps
+  attemptedAt DateTime @default(now())
+  respondedAt DateTime?
+
+  // Indexes
+  @@index([endpointId])
+  @@index([eventType])
+  @@index([success])
+  @@index([attemptedAt])
+  @@map("webhook_log")
+}

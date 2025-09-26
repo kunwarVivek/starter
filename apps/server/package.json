@@ -15,7 +15,12 @@
     "db:start": "docker compose up -d",
     "db:watch": "docker compose up",
     "db:stop": "docker compose stop",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest --coverage",
+    "test:unit": "vitest --run",
+    "test:integration": "vitest --run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "dotenv": "^17.2.1",
@@ -39,6 +44,11 @@
     "@types/cors": "^2.8.17",
     "tsx": "^4.19.2",
     "@types/node": "^22.13.11",
-    "prisma": "^6.15.0"
+    "prisma": "^6.15.0",
+    "vitest": "^2.1.8",
+    "@vitest/coverage-v8": "^2.1.8",
+    "@vitest/ui": "^2.1.8",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/uuid": "^10.0.0"
   }
 }

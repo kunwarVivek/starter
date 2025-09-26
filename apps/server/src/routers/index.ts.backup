@@ -1,0 +1,56 @@
+import { protectedProcedure, publicProcedure, router } from "../lib/trpc";
+import { todoRouter } from "./todo";
+import { usersRouter } from "./users";
+import { organizationsRouter } from "./organizations";
+import { teamsRouter } from "./teams";
+ import { billingRouter } from "./billing";
+import { subscriptionsRouter } from "./subscriptions";
+import { analyticsRouter } from "./analytics";
+import { onboardingRouter } from "./onboarding";
+import { auditRouter } from "./audit";
+
+// Enterprise Management APIs
+import { enterpriseAnalyticsRouter } from "./enterprise-analytics";
+import { organizationsEnhancedRouter } from "./organizations-enhanced";
+import { enterpriseSSORouter } from "./enterprise-sso";
+import { teamTemplatesRouter } from "./team-templates";
+import { organizationSettingsRouter } from "./organization-settings";
+import { enterpriseSelfServiceRouter } from "./enterprise-self-service";
+ import { whitelabelingRouter } from "./whitelabeling";
+
+export const appRouter = router({
+	healthCheck: publicProcedure.query(() => {
+		return "OK";
+	}),
+	privateData: protectedProcedure.query(({ ctx }) => {
+		return {
+			message: "This is private",
+			user: ctx.session.user,
+		};
+	}),
+
+	// Core functionality
+	todo: todoRouter,
+
+	// Platform Admin APIs
+	users: usersRouter,
+	organizations: organizationsRouter,
+ 	billing: billingRouter,
+	teams: teamsRouter,
+	subscriptions: subscriptionsRouter,
+	analytics: analyticsRouter,
+
+	// Enterprise Management APIs
+	onboarding: onboardingRouter,
+	enterpriseAnalytics: enterpriseAnalyticsRouter,
+	organizationsEnhanced: organizationsEnhancedRouter,
+	enterpriseSSO: enterpriseSSORouter,
+	teamTemplates: teamTemplatesRouter,
+	organizationSettings: organizationSettingsRouter,
+	enterpriseSelfService: enterpriseSelfServiceRouter,
+
+	// Audit and Compliance APIs
+	audit: auditRouter,
+ 	whitelabeling: whitelabelingRouter,
+});
+export type AppRouter = typeof appRouter;

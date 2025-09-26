@@ -1,20 +1,63 @@
+// Authentication & Users domain schema
+// This file contains all authentication, user management, and authorization models
+
+// User model
 model User {
-  id            String    @id @map("_id")
+  id            String    @id @default(cuid())
   name          String
-  email         String
-  emailVerified Boolean
+  email         String    @unique
+  emailVerified Boolean   @default(false)
   image         String?
-  createdAt     DateTime
-  updatedAt     DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relationships
   sessions      Session[]
   accounts      Account[]
+  userRoles     UserRole[]
+  invitedInvitations Invitation[] @relation("InvitedBy")
+  acceptedInvitations Invitation[] @relation("AcceptedInvitations")
+  notificationPreferences NotificationPreference[]
+  createdReports CustomReport[] @relation("CreatedReports")
+  createdAlerts AnalyticsAlert[] @relation("CreatedAlerts")
 
-  @@unique([email])
+  // Enterprise relationships
+  ssoSessions           SSOSession[]
+  securityPolicyViolations SecurityPolicyViolation[]
+  featureFlagEvaluations FeatureFlagEvaluation[]
+  createdTeamTemplates  TeamTemplate[] @relation("CreatedTeamTemplates")
+  createdDashboards     OrganizationDashboard[] @relation("CreatedDashboards")
+
+  // User preferences and settings
+  preferences Json?
+  lastLoginAt DateTime?
+  lastActiveAt DateTime?
+
+  // Status
+  status UserStatus @default(ACTIVE)
+  suspendedAt DateTime?
+  deletedAt   DateTime?
+
+  // Communication relationships
+  sentMessages CommunicationMessage[]
+  channelParticipants CommunicationChannelParticipant[]
+  personalizationProfile PersonalizationProfile?
+  presenceEvents PresenceEvent[]
+  personalizationEvents PersonalizationEvent[]
+
+  // Workflow relationships
+  createdWorkflows Workflow[] @relation("CreatedWorkflows")
+  createdWorkflowTemplates WorkflowTemplate[] @relation("CreatedWorkflowTemplates")
+  createdWorkflowTemplateVersions WorkflowTemplateVersion[] @relation("CreatedWorkflowTemplateVersions")
+  createdWorkflowExecutions WorkflowExecution[] @relation("CreatedWorkflowExecutions")
+
+  @@index([status])
+  @@index([lastLoginAt])
   @@map("user")
 }
 
 model Session {
-  id        String   @id @map("_id")
+  id        String   @id @default(cuid())
   expiresAt DateTime
   token     String
   createdAt DateTime
@@ -29,7 +72,7 @@ model Session {
 }
 
 model Account {
-  id                    String    @id @map("_id")
+  id                    String    @id @default(cuid())
   accountId             String
   providerId            String
   userId                String
@@ -56,4 +99,178 @@ model Verification {
   updatedAt  DateTime?
 
   @@map("verification")
+}
+
+model Role {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+  scope       RoleScope
+
+  // Organization relationship (null for global roles)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Role hierarchy and permissions
+  parentRoleId String?
+  parentRole   Role?   @relation("RoleHierarchy", fields: [parentRoleId], references: [id])
+
+  // Settings
+  settings Json?
+  isSystem Boolean @default(false)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  childRoles     Role[]        @relation("RoleHierarchy")
+  userRoles      UserRole[]
+  permissions    Permission[]
+  auditLogs      AuditLog[]
+  invitations    Invitation[]
+
+  // Enterprise relationships
+  defaultSSORoles SSOConfiguration[] @relation("DefaultSSORole")
+
+  // Indexes
+  @@index([organizationId])
+  @@index([scope])
+  @@index([name])
+  @@unique([name, organizationId])
+  @@map("role")
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+  resource    String
+  action      String
+
+  // Organization relationship (null for global permissions)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Permission hierarchy
+  parentPermissionId String?
+  parentPermission   Permission? @relation("PermissionHierarchy", fields: [parentPermissionId], references: [id])
+
+  // Settings
+  settings Json?
+  isSystem Boolean @default(false)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  childPermissions Permission[] @relation("PermissionHierarchy")
+  roles            Role[]
+  auditLogs        AuditLog[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([resource, action])
+  @@unique([name, organizationId])
+  @@map("permission")
+}
+
+model UserRole {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Role relationship
+  roleId String
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  // Team relationship (optional - for team-specific roles)
+  teamId String?
+  team   Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  // Organization relationship (for context)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Role assignment metadata
+  assignedBy String?
+  assignedAt DateTime @default(now())
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+
+  // Additional context
+  context Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Constraints
+  @@unique([userId, roleId, teamId, organizationId])
+  @@index([userId])
+  @@index([roleId])
+  @@index([teamId])
+  @@index([organizationId])
+  @@index([expiresAt])
+  @@map("user_role")
+}
+
+// Invitation model
+model Invitation {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Team relationship (optional)
+  teamId String?
+  team   Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  // Role relationship
+  roleId String
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  // Invitation details
+  email String
+  name String?
+  message String?
+
+  // Status
+  status InvitationStatus @default(PENDING)
+  acceptedAt DateTime?
+  expiresAt DateTime
+
+  // Inviter
+  invitedBy String
+  invitedByUser User @relation("InvitedBy", fields: [invitedBy], references: [id], onDelete: Cascade)
+
+  // Accepter
+  acceptedBy String?
+  acceptedByUser User? @relation("AcceptedInvitations", fields: [acceptedBy], references: [id], onDelete: SetNull)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([teamId])
+  @@index([roleId])
+  @@index([email])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("invitation")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  CANCELLED
 }

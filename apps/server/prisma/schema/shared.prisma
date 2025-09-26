@@ -1,0 +1,635 @@
+// Shared schema - Additional enums and types used across all domains
+// This file contains shared enums that extend the base schema
+
+// Additional enums from communication modules
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum IntegrationType {
+  COMMUNICATION
+  PROJECT_MANAGEMENT
+  VERSION_CONTROL
+  PAYMENT
+  ANALYTICS
+  SUPPORT
+  MARKETING
+  STORAGE
+  API
+  WEBHOOK
+  CUSTOM
+}
+
+enum IntegrationStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_AUTH
+  RATE_LIMITED
+}
+
+enum SSOStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_CONFIG
+}
+
+enum TeamTemplateCategory {
+  DEPARTMENT
+  PROJECT
+  ROLE_BASED
+  CUSTOM
+}
+
+enum OrganizationSettingCategory {
+  SECURITY
+  COMPLIANCE
+  FEATURES
+  INTEGRATIONS
+  WORKFLOWS
+  CUSTOM
+}
+
+enum SecurityPolicySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SecurityViolationStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+enum WorkflowType {
+  APPROVAL
+  PROVISIONING
+  DEPROVISIONING
+  ACCESS_REQUEST
+  CUSTOM
+}
+
+enum WorkflowTrigger {
+  USER_JOIN
+  USER_LEAVE
+  TEAM_CREATE
+  ROLE_CHANGE
+  MANUAL
+  SCHEDULED
+  EVENT
+}
+
+enum MetricType {
+  COUNTER
+  GAUGE
+  HISTOGRAM
+  SUMMARY
+}
+
+enum PeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum AssetType {
+  LOGO
+  FAVICON
+  ICON
+  IMAGE
+  FONT
+  CSS
+  JS
+  DOCUMENT
+}
+
+enum DomainEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  SANDBOX
+}
+
+enum SSLCertificateProvider {
+  LETSENCRYPT
+  AWS
+  CLOUDFLARE
+  CUSTOM
+}
+
+enum SSLStatus {
+  PENDING
+  ISSUED
+  RENEWING
+  EXPIRED
+  FAILED
+}
+
+enum CDNProvider {
+  CLOUDFLARE
+  AWS_CLOUDFRONT
+  AZURE_CDN
+  GOOGLE_CDN
+  CUSTOM
+}
+
+enum CDNStatus {
+  DISABLED
+  ENABLING
+  ENABLED
+  ERROR
+}
+
+enum DomainVerificationMethod {
+  DNS_TXT
+  DNS_CNAME
+  FILE_UPLOAD
+  META_TAG
+}
+
+enum DomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum BrandingAssetType {
+  LOGO
+  FAVICON
+  ICON
+  BRAND_GUIDELINES
+  COLOR_PALETTE
+  TYPOGRAPHY
+  TEMPLATE
+  MASCOT
+  PATTERN
+  PHOTOGRAPHY
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+enum CampaignType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  MULTI_CHANNEL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ExecutionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+enum RealtimeType {
+  WEBSOCKET
+  SERVER_SENT_EVENTS
+  WEBRTC
+  MQTT
+  CUSTOM
+}
+
+enum EmailProviderName {
+  SENDGRID
+  MAILGUN
+  AWS_SES
+  POSTMARK
+  RESEND
+  CUSTOM
+}
+
+enum HealthStatus {
+  HEALTHY
+  DEGRADED
+  UNHEALTHY
+  OFFLINE
+}
+
+enum EmailCampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum SMSProviderName {
+  TWILIO
+  AWS_SNS
+  MESSAGEBIRD
+  TELNYX
+  CUSTOM
+}
+
+enum SMSMessageType {
+  SMS
+  MMS
+}
+
+enum SMSStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  UNDELIVERED
+}
+
+enum PushProviderName {
+  FIREBASE
+  ONESIGNAL
+  AWS_SNS
+  AIRSHIP
+  CUSTOM
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
+  WEB
+  ALL
+}
+
+enum PushTargetType {
+  DEVICE_TOKEN
+  USER_ID
+  TOPIC
+  SEGMENT
+}
+
+enum PushStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  FAILED
+  EXPIRED
+}
+
+enum WebhookAuthType {
+  NONE
+  BASIC
+  BEARER
+  API_KEY
+  HMAC
+  CUSTOM
+}
+
+enum PersonalizationRuleType {
+  CONTENT_MODIFICATION
+  TEMPLATE_VARIABLE
+  CHANNEL_SELECTION
+  TIMING_OPTIMIZATION
+  A_B_TEST_VARIANT
+  USER_EXPERIENCE
+}
+
+enum ABTestType {
+  SUBJECT_LINE
+  CONTENT
+  TIMING
+  CHANNEL
+  TEMPLATE
+  PERSONALIZATION
+}
+
+enum ABTestStatus {
+  DRAFT
+  RUNNING
+  COMPLETED
+  CANCELLED
+  ANALYZING
+}
+
+enum ContentType {
+  EMAIL_SUBJECT
+  EMAIL_BODY
+  SMS_TEXT
+  PUSH_TITLE
+  PUSH_BODY
+  IN_APP_MESSAGE
+  BANNER
+  MODAL
+  TOOLTIP
+}
+
+enum PersonalizationEventType {
+  CONTENT_SHOWN
+  CONTENT_INTERACTED
+  VARIANT_ASSIGNED
+  PERSONALIZATION_APPLIED
+  USER_PREFERENCE_CHANGED
+  SEGMENT_ENTERED
+  SEGMENT_EXITED
+  A_B_TEST_EXPOSURE
+}
+
+enum VersionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ChangeType {
+  MAJOR
+  MINOR
+  PATCH
+}
+
+enum ChannelType {
+  CHAT
+  VOICE
+  VIDEO
+  SCREEN_SHARE
+  FILE_SHARE
+  ANNOUNCEMENT
+}
+
+enum ParticipantRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+  GUEST
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  AWAY
+  BUSY
+  OFFLINE
+  INVITED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
+  SYSTEM
+  TYPING
+  PRESENCE
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  EDITED
+  DELETED
+}
+
+enum VideoCallType {
+  ONE_ON_ONE
+  GROUP
+  WEBINAR
+  BROADCAST
+}
+
+enum VideoCallStatus {
+  INITIATED
+  RINGING
+  CONNECTED
+  DISCONNECTED
+  ENDED
+  FAILED
+  CANCELLED
+}
+
+enum ConnectionQuality {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  DISCONNECTED
+}
+
+enum SessionStatus {
+  CONNECTING
+  CONNECTED
+  RECONNECTING
+  DISCONNECTED
+  FAILED
+}
+
+enum WebRTCServerType {
+  TURN
+  STUN
+  SIGNALING
+  MEDIA
+  LOAD_BALANCER
+}
+
+enum WebRTCServerStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  ERROR
+  OVERLOADED
+}
+
+enum PresenceEventType {
+  USER_ONLINE
+  USER_OFFLINE
+  USER_AWAY
+  USER_BUSY
+  TYPING_START
+  TYPING_STOP
+  CHANNEL_JOIN
+  CHANNEL_LEAVE
+  MESSAGE_SENT
+  VIDEO_CALL_START
+  VIDEO_CALL_END
+}
+
+enum AnalyticsPeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum CommunicationEventType {
+  MESSAGE_SENT
+  MESSAGE_DELIVERED
+  MESSAGE_READ
+  NOTIFICATION_SENT
+  NOTIFICATION_DELIVERED
+  NOTIFICATION_OPENED
+  NOTIFICATION_CLICKED
+  CAMPAIGN_STARTED
+  CAMPAIGN_COMPLETED
+  WORKFLOW_STARTED
+  WORKFLOW_COMPLETED
+  USER_JOINED_CHANNEL
+  USER_LEFT_CHANNEL
+  VIDEO_CALL_STARTED
+  VIDEO_CALL_ENDED
+  SCREEN_SHARE_STARTED
+  SCREEN_SHARE_ENDED
+}
+
+enum PerformanceEntityType {
+  CAMPAIGN
+  WORKFLOW
+  CHANNEL
+  TEMPLATE
+  INTEGRATION
+  USER_SEGMENT
+  A_B_TEST
+}
+
+enum PerformanceCategory {
+  DELIVERY
+  ENGAGEMENT
+  CONVERSION
+  RETENTION
+  QUALITY
+  EFFICIENCY
+  RELIABILITY
+  SCALABILITY
+}
+
+enum TrendDirection {
+  UP
+  DOWN
+  STABLE
+  VOLATILE
+}
+
+enum QualityLevel {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+enum ReportType {
+  CAMPAIGN_PERFORMANCE
+  WORKFLOW_ANALYTICS
+  CHANNEL_ACTIVITY
+  USER_ENGAGEMENT
+  DELIVERY_METRICS
+  CONVERSION_FUNNEL
+  CUSTOM
+}
+
+enum ReportScheduleType {
+  MANUAL
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+}
+
+enum ReportDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  USER_DATA
+  EXTERNAL_API
+}
+
+enum ReportFormat {
+  JSON
+  CSV
+  PDF
+  HTML
+  EXCEL
+}
+
+enum ReportDestination {
+  EMAIL
+  WEBHOOK
+  STORAGE
+  DASHBOARD
+}
+
+enum ReportStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ERROR
+  ARCHIVED
+}
+
+enum DashboardType {
+  OVERVIEW
+  CAMPAIGN
+  WORKFLOW
+  REAL_TIME
+  ANALYTICS
+  PERFORMANCE
+  CUSTOM
+}
+
+enum WidgetType {
+  CHART
+  TABLE
+  METRIC
+  GAUGE
+  MAP
+  TEXT
+  IMAGE
+  VIDEO
+}
+
+enum WidgetDataSource {
+  COMMUNICATION_EVENTS
+  ANALYTICS_AGGREGATES
+  PERFORMANCE_METRICS
+  REAL_TIME_DATA
+  EXTERNAL_API
+}
+
+enum ReportExecutionStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}

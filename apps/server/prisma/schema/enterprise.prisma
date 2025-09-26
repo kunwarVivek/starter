@@ -1,0 +1,163 @@
+// Enterprise Features domain schema
+// This file contains all enterprise-specific features like SSO, feature flags, and team templates
+
+model SSOConfiguration {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // SSO Provider details
+  provider SSOProvider
+  issuer String
+  ssoUrl String
+  certificate String?
+
+  // Configuration
+  config Json?
+  isActive Boolean @default(false)
+
+  // Default role assignment
+  defaultRoleId String?
+  defaultRole   Role @relation("DefaultSSORole", fields: [defaultRoleId], references: [id], onDelete: SetNull)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  sessions SSOSession[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([provider])
+  @@map("sso_configuration")
+}
+
+model SSOSession {
+  id String @id @default(cuid())
+
+  // SSO Configuration relationship
+  ssoConfigId String
+  ssoConfig   SSOConfiguration @relation(fields: [ssoConfigId], references: [id], onDelete: Cascade)
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Session details
+  providerUserId String
+  providerData Json?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([ssoConfigId])
+  @@index([userId])
+  @@index([providerUserId])
+  @@map("sso_session")
+}
+
+model TeamTemplate {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Template configuration
+  config Json?
+  isActive Boolean @default(true)
+  isPublic Boolean @default(false)
+
+  // Creator
+  createdBy String
+  createdByUser User @relation("CreatedTeamTemplates", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  teams Team[] @relation("TeamTemplate")
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("team_template")
+}
+
+model FeatureFlag {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Flag configuration
+  key String @unique
+  type FeatureFlagType
+  value Json?
+
+  // Targeting
+  targetSegments Json?
+  userAttributes Json?
+
+  // Status
+  isActive Boolean @default(false)
+  isArchived Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  evaluations FeatureFlagEvaluation[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([key])
+  @@index([isActive])
+  @@map("feature_flag")
+}
+
+model FeatureFlagEvaluation {
+  id String @id @default(cuid())
+
+  // Feature Flag relationship
+  featureFlagId String
+  featureFlag   FeatureFlag @relation(fields: [featureFlagId], references: [id], onDelete: Cascade)
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Evaluation result
+  value Json?
+  matched Boolean @default(false)
+  reason String?
+
+  // Context
+  context Json?
+  userAttributes Json?
+
+  // Timestamps
+  evaluatedAt DateTime @default(now())
+
+  // Indexes
+  @@index([featureFlagId])
+  @@index([userId])
+  @@index([evaluatedAt])
+  @@map("feature_flag_evaluation")
+}

@@ -2,12 +2,14 @@ import "dotenv/config";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { createContext } from "./lib/context";
 import { appRouter } from "./routers/index";
+import { initializeMonitoringSystem } from "./routers/monitoring";
 import cors from "cors";
 import express from "express";
 import { streamText, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
 import { auth } from "./lib/auth";
 import { toNodeHandler } from "better-auth/node";
+import prisma from "./db";
 
 const app = express();
 
@@ -46,6 +48,16 @@ app.get("/", (_req, res) => {
 });
 
 const port = process.env.PORT || 3000;
+
+// Initialize monitoring system
+try {
+  initializeMonitoringSystem(prisma);
+  console.log("✅ Monitoring system initialized successfully");
+} catch (error) {
+  console.error("❌ Failed to initialize monitoring system:", error);
+}
+
 app.listen(port, () => {
-	console.log(`Server is running on port ${port}`);
+ 	console.log(`🚀 Server is running on port ${port}`);
+ 	console.log(`📊 Monitoring system: ${monitoringSystem ? "Active" : "Inactive"}`);
 });

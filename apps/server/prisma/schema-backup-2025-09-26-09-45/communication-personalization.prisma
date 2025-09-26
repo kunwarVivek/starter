@@ -1,0 +1,553 @@
+// Communication Personalization Models - Domain-Driven Design
+// Personalization, user segments, A/B testing, and localization
+
+// Personalization Models
+model UserSegment {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Segment definition
+  definition Json? // Query/filter definition
+  userCount Int @default(0)
+
+  // Status
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  campaigns CommunicationCampaign[]
+  workflows CommunicationWorkflow[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("user_segment")
+}
+
+model PersonalizationRule {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Rule configuration
+  ruleType PersonalizationRuleType
+  conditions Json? // Rule conditions
+  actions Json? // Personalization actions
+
+  // Priority and execution
+  priority Int @default(0)
+  isActive Boolean @default(true)
+
+  // Testing
+  isTestRule Boolean @default(false)
+  testPercentage Float @default(0)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([ruleType])
+  @@index([isActive])
+  @@index([priority])
+  @@map("personalization_rule")
+}
+
+enum PersonalizationRuleType {
+  CONTENT_MODIFICATION
+  TEMPLATE_VARIABLE
+  CHANNEL_SELECTION
+  TIMING_OPTIMIZATION
+  A_B_TEST_VARIANT
+  USER_EXPERIENCE
+}
+
+// A/B Testing Models
+model ABTest {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Test configuration
+  type ABTestType
+  status ABTestStatus @default(DRAFT)
+
+  // Variants
+  variants Json? // Test variants configuration
+
+  // Targeting
+  targetAudience Json?
+  sampleSize Int?
+
+  // Duration
+  startDate DateTime?
+  endDate DateTime?
+  durationDays Int?
+
+  // Results
+  results Json?
+  winnerVariant String?
+
+  // Settings
+  confidenceLevel Float @default(95.0)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  campaigns CommunicationCampaign[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("ab_test")
+}
+
+enum ABTestType {
+  SUBJECT_LINE
+  CONTENT
+  TIMING
+  CHANNEL
+  TEMPLATE
+  PERSONALIZATION
+}
+
+enum ABTestStatus {
+  DRAFT
+  RUNNING
+  COMPLETED
+  CANCELLED
+  ANALYZING
+}
+
+model ABTestVariant {
+  id String @id @default(cuid())
+
+  // Test relationship
+  testId String
+  test   ABTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  // Variant details
+  name String
+  description String?
+  variantKey String // e.g., "A", "B", "control"
+
+  // Variant configuration
+  config Json? // Variant-specific settings
+  weight Int @default(1) // Traffic allocation weight
+
+  // Performance metrics
+  impressions Int @default(0)
+  conversions Int @default(0)
+  conversionRate Float?
+  confidenceInterval Float?
+
+  // Status
+  isControl Boolean @default(false)
+  isWinner Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([testId])
+  @@index([variantKey])
+  @@map("ab_test_variant")
+}
+
+model ABTestAssignment {
+  id String @id @default(cuid())
+
+  // Test relationship
+  testId String
+  test   ABTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  anonymousId String?
+
+  // Assignment details
+  variantKey String
+  assignedAt DateTime @default(now())
+
+  // Conversion tracking
+  convertedAt DateTime?
+  conversionValue Float?
+
+  // Metadata
+  metadata Json?
+  userAgent String?
+  ipAddress String?
+
+  // Indexes
+  @@unique([testId, userId])
+  @@unique([testId, sessionId])
+  @@index([testId])
+  @@index([variantKey])
+  @@index([assignedAt])
+  @@map("ab_test_assignment")
+}
+
+// Localization Models
+model Localization {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Language and region
+  language String // ISO 639-1 language code
+  region String? // ISO 3166-1 country code
+  locale String // Combined language-region code
+
+  // Status
+  isActive Boolean @default(true)
+  isDefault Boolean @default(false)
+  fallbackLocale String?
+
+  // Configuration
+  config Json? // Localization settings
+  dateFormat String?
+  timeFormat String?
+  currency String?
+  timezone String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  strings LocalizationString[]
+  campaigns CommunicationCampaign[]
+  templates NotificationTemplateVersion[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([language])
+  @@index([locale])
+  @@index([isActive])
+  @@map("localization")
+}
+
+model LocalizationString {
+  id String @id @default(cuid())
+
+  // Localization relationship
+  localizationId String
+  localization   Localization @relation(fields: [localizationId], references: [id], onDelete: Cascade)
+
+  // String details
+  key String // Unique identifier for the string
+  context String? // Additional context for the string
+
+  // Translations
+  defaultValue String // Fallback value
+  translatedValue String? // Localized value
+
+  // String metadata
+  category String?
+  tags String[]
+  description String?
+
+  // Usage tracking
+  usageCount Int @default(0)
+  lastUsedAt DateTime?
+
+  // Status
+  isActive Boolean @default(true)
+  requiresReview Boolean @default(false)
+
+  // Approval workflow
+  approvedBy String?
+  approvedAt DateTime?
+  reviewStatus ReviewStatus @default(PENDING)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@unique([localizationId, key, context])
+  @@index([localizationId])
+  @@index([key])
+  @@index([category])
+  @@index([reviewStatus])
+  @@map("localization_string")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+// Content Personalization Models
+model ContentVariant {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Content details
+  contentType ContentType
+  contentKey String // Identifier for the content piece
+
+  // Variant configuration
+  variantData Json? // The actual content variant
+  conditions Json? // Conditions for when to show this variant
+  priority Int @default(0)
+
+  // Targeting
+  targetSegments String[] // User segment IDs
+  userAttributes Json? // Required user attributes
+
+  // Performance tracking
+  impressions Int @default(0)
+  conversions Int @default(0)
+  conversionRate Float?
+
+  // Status
+  isActive Boolean @default(true)
+  isControl Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([contentType])
+  @@index([contentKey])
+  @@index([isActive])
+  @@map("content_variant")
+}
+
+enum ContentType {
+  EMAIL_SUBJECT
+  EMAIL_BODY
+  SMS_TEXT
+  PUSH_TITLE
+  PUSH_BODY
+  IN_APP_MESSAGE
+  BANNER
+  MODAL
+  TOOLTIP
+}
+
+model PersonalizationProfile {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String @unique
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Profile data
+  preferences Json? // User's personalization preferences
+  attributes Json? // User attributes for personalization
+  segments String[] // User segment memberships
+
+  // Behavior tracking
+  behaviorProfile Json? // User's behavior patterns
+  engagementScore Float? // Overall engagement score
+  lastActivityAt DateTime?
+
+  // Personalization settings
+  optedOut Boolean @default(false)
+  optedOutCategories String[]
+  preferredChannels String[]
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([userId])
+  @@index([engagementScore])
+  @@index([lastActivityAt])
+  @@map("personalization_profile")
+}
+
+model PersonalizationEvent {
+  id String @id @default(cuid())
+
+  // User context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  anonymousId String?
+
+  // Event details
+  eventType PersonalizationEventType
+  eventName String
+
+  // Event context
+  contentId String? // Content that was personalized
+  variantId String? // Variant that was shown
+  campaignId String?
+  workflowId String?
+
+  // Event data
+  properties Json? // Event properties
+  context Json? // Additional context
+
+  // Performance impact
+  engagementScore Float?
+  conversionValue Float?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Indexes
+  @@index([userId])
+  @@index([eventType])
+  @@index([contentId])
+  @@index([timestamp])
+  @@map("personalization_event")
+}
+
+enum PersonalizationEventType {
+  CONTENT_SHOWN
+  CONTENT_INTERACTED
+  VARIANT_ASSIGNED
+  PERSONALIZATION_APPLIED
+  USER_PREFERENCE_CHANGED
+  SEGMENT_ENTERED
+  SEGMENT_EXITED
+  A_B_TEST_EXPOSURE
+}
+
+// Dynamic Content Models
+model DynamicContent {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Content configuration
+  contentType ContentType
+  template String? // Template for dynamic content
+  defaultContent Json? // Default content structure
+
+  // Variables and data sources
+  variables Json? // Available variables
+  dataSources Json? // Data sources for dynamic content
+
+  // Rules and conditions
+  rules Json? // Business rules for content generation
+  conditions Json? // Conditions for content display
+
+  // Caching and performance
+  cacheEnabled Boolean @default(true)
+  cacheDuration Int @default(3600) // seconds
+  cacheKey String?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Relationships
+  versions DynamicContentVersion[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([contentType])
+  @@index([isActive])
+  @@map("dynamic_content")
+}
+
+model DynamicContentVersion {
+  id String @id @default(cuid())
+
+  // Content relationship
+  contentId String
+  content   DynamicContent @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  // Version details
+  version Int
+  name String?
+  description String?
+
+  // Content data
+  contentData Json? // The actual dynamic content
+  variables Json? // Variable values for this version
+
+  // Approval workflow
+  status VersionStatus @default(DRAFT)
+  approvedBy String?
+  approvedAt DateTime?
+
+  // Change tracking
+  changeLog String?
+  changeType ChangeType @default(MINOR)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  // Indexes
+  @@unique([contentId, version])
+  @@index([contentId])
+  @@index([status])
+  @@map("dynamic_content_version")
+}
+
+enum VersionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ChangeType {
+  MAJOR
+  MINOR
+  PATCH
+}

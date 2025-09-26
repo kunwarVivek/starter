@@ -1,0 +1,117 @@
+// Subscription & Billing domain schema
+// This file contains all subscription, billing, and payment-related models
+
+model SubscriptionPlan {
+  id String @id @default(cuid())
+
+  // Plan details
+  name        String @unique
+  description String?
+  price       Int // Price in cents
+  currency    String @default("USD")
+  billingCycle BillingCycle @default(MONTHLY)
+
+  // Features and limits
+  features Json // Array of feature objects with limits
+  maxUsers Int @default(5)
+  maxTeams Int @default(1)
+
+  // Plan settings
+  isActive   Boolean @default(true)
+  trialDays  Int @default(14)
+  metadata   Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([isActive])
+  @@map("subscription_plan")
+}
+
+// Subscription model
+model Subscription {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Subscription details
+  planId       String
+  planName     String
+  status       SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean @default(false)
+  canceledAt         DateTime?
+
+  // Pricing information
+  currency String @default("USD")
+  unitAmount Int
+  quantity   Int @default(1)
+
+  // Billing information
+  billingCycle BillingCycle
+  paymentMethodId String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  billingHistory BillingHistory[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([currentPeriodEnd])
+  @@map("subscription")
+}
+
+// BillingHistory model
+model BillingHistory {
+  id String @id @default(cuid())
+
+  // Subscription relationship
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Billing event details
+  eventType BillingEventType
+  amount    Int
+  currency  String @default("USD")
+
+  // External IDs
+  externalId     String?
+  externalStatus String?
+
+  // Event details
+  description String
+  metadata    Json?
+
+  // Status
+  status BillingStatus @default(PENDING)
+  failureReason String?
+
+  // Timestamps
+  eventDate DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([subscriptionId])
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([status])
+  @@index([eventDate])
+  @@map("billing_history")
+}

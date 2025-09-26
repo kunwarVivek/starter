@@ -1,0 +1,269 @@
+// Organization Management domain schema
+// This file contains all organization, team, and tenant management models
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  domain      String?  @unique
+  description String?
+
+  // Organization settings
+  settings Json?
+  metadata Json?
+
+  // Subscription and billing
+  subscriptionTier String @default("free")
+  maxUsers         Int    @default(5)
+  maxTeams         Int    @default(1)
+
+  // Status and lifecycle
+  status      OrganizationStatus @default(ACTIVE)
+  isActive    Boolean            @default(true)
+  suspendedAt DateTime?
+  deletedAt   DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  userRoles     UserRole[]
+  teams         Team[]
+  invitations   Invitation[]
+  roles         Role[]
+  permissions   Permission[]
+  auditLogs     AuditLog[]
+  subscriptions Subscription[]
+  billingHistory BillingHistory[]
+  usageMetrics  UsageMetrics[]
+  notifications Notification[]
+  branding      Branding?
+  themes        Theme[]
+  apiKeys       ApiKey[]
+  integrations  Integration[]
+  notificationPreferences NotificationPreference[]
+
+  // Enterprise relationships
+  ssoConfigurations     SSOConfiguration[]
+  teamTemplates         TeamTemplate[]
+  organizationSettings  OrganizationSetting[]
+  securityPolicies      SecurityPolicy[]
+  workflows             Workflow[]
+  featureFlags          FeatureFlag[]
+  organizationDashboards OrganizationDashboard[]
+  organizationQuota     OrganizationQuota?
+
+   // Advanced Whitelabelling relationships
+   customDomains         CustomDomain[]
+   brandingAssets        BrandingAsset[]
+   mobileAppBranding     MobileAppBranding?
+   whitelabelSettings    WhitelabelSettings?
+
+  // Communication relationships
+  workflows CommunicationWorkflow[]
+  campaigns CommunicationCampaign[]
+  channels CommunicationChannel[]
+  analytics CommunicationAnalytics[]
+  events CommunicationEvent[]
+  integrations CommunicationIntegration[]
+  segments UserSegment[]
+  rules PersonalizationRule[]
+  abTests ABTest[]
+  localizations Localization[]
+  contentVariants ContentVariant[]
+  dynamicContent DynamicContent[]
+
+  // Indexes for performance
+  @@index([slug])
+  @@index([status])
+  @@index([subscriptionTier])
+  @@map("organization")
+}
+
+// Team model
+model Team {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Settings
+  settings Json?
+
+  // Status
+  isActive Boolean @default(true)
+  deletedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  members UserRole[]
+  invitations Invitation[]
+
+  // Enterprise relationships
+  teamTemplate TeamTemplate? @relation("TeamTemplate", fields: [teamTemplateId], references: [id], onDelete: SetNull)
+  teamTemplateId String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([name])
+  @@map("team")
+}
+
+model OrganizationSetting {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Settings
+  settings Json?
+  preferences Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("organization_setting")
+}
+
+model OrganizationQuota {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Quota limits
+  maxUsers Int @default(5)
+  maxTeams Int @default(1)
+  maxStorage Int @default(1000000000) // 1GB
+  maxApiCalls Int @default(10000)
+
+  // Current usage
+  currentUsers Int @default(0)
+  currentTeams Int @default(0)
+  currentStorage Int @default(0)
+  currentApiCalls Int @default(0)
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("organization_quota")
+}
+
+model OrganizationDashboard {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Dashboard configuration
+  config Json?
+  layout Json?
+  isActive Boolean @default(true)
+
+  // Creator
+  createdBy String
+  createdByUser User @relation("CreatedDashboards", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("organization_dashboard")
+}
+
+// API Key model
+model ApiKey {
+  id String @id @default(cuid())
+  name String
+  key String @unique
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions Json?
+  expiresAt DateTime?
+  lastUsedAt DateTime?
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([key])
+  @@index([expiresAt])
+  @@map("api_key")
+}
+
+// Integration model
+model Integration {
+  id String @id @default(cuid())
+  name String
+  type String
+  config Json?
+  isActive Boolean @default(true)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@map("integration")
+}
+
+// UsageMetrics model
+model UsageMetrics {
+  id String @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Usage data
+  metric     String
+  value      Float
+  period     String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  userId String?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId String?
+  team   Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([organizationId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@index([userId])
+  @@index([teamId])
+  @@map("usage_metrics")
+}

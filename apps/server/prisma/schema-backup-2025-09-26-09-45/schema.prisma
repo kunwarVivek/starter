@@ -1,0 +1,2727 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Base schema - Common types, enums, and utilities
+// This file contains shared enums and types used across all domains
+
+// User Status Enums
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+  PENDING_VERIFICATION
+}
+
+// Organization Status Enums
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+// Notification Enums
+enum NotificationContentType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  WEBHOOK
+}
+
+enum RecipientType {
+  USER
+  EMAIL
+  PHONE
+  WEBHOOK
+  SYSTEM
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+}
+
+enum NotificationFrequency {
+  IMMEDIATE
+  HOURLY
+  DAILY
+  WEEKLY
+  NEVER
+}
+
+// Role and Permission Enums
+enum RoleScope {
+  GLOBAL
+  ORGANIZATION
+  TEAM
+}
+
+// Billing Enums
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+  QUARTERLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+  INCOMPLETE
+}
+
+enum BillingEventType {
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_UPDATED
+  SUBSCRIPTION_CANCELED
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  INVOICE_CREATED
+  INVOICE_PAID
+  INVOICE_OVERDUE
+  CREDIT_APPLIED
+  REFUND_ISSUED
+}
+
+enum BillingStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+}
+
+// Audit Enums
+enum ActorType {
+  USER
+  SYSTEM
+  SERVICE
+  API
+}
+
+enum AuditCategory {
+  AUTHENTICATION
+  AUTHORIZATION
+  DATA_ACCESS
+  DATA_MODIFICATION
+  SYSTEM
+  SECURITY
+  COMPLIANCE
+  BUSINESS
+}
+
+enum AuditSeverity {
+  DEBUG
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+enum AuditStatus {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+// Security Enums
+enum SSOProvider {
+  GOOGLE
+  MICROSOFT
+  AUTH0
+  OKTA
+  CUSTOM
+}
+
+enum SecurityPolicyType {
+  PASSWORD
+  SESSION
+  ACCESS_CONTROL
+  DATA_RETENTION
+  AUDIT
+  COMPLIANCE
+}
+
+enum SecurityViolationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ViolationStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+// Workflow Enums
+enum WorkflowTriggerType {
+  MANUAL
+  SCHEDULED
+  WEBHOOK
+  EVENT
+  API
+  TENANT_CREATED
+  TENANT_UPDATED
+  SUBSCRIPTION_CHANGED
+  USER_INVITED
+  TEAM_CREATED
+}
+
+enum WorkflowCategory {
+  TENANT_PROVISIONING
+  TENANT_LIFECYCLE
+  USER_MANAGEMENT
+  TEAM_MANAGEMENT
+  SUBSCRIPTION_MANAGEMENT
+  SECURITY
+  COMPLIANCE
+  MONITORING
+  CUSTOM
+}
+
+enum WorkflowPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum WorkflowExecutionStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+  RETRYING
+}
+
+enum WorkflowStepType {
+  ACTION
+  DECISION
+  PARALLEL
+  SUB_WORKFLOW
+  APPROVAL
+  NOTIFICATION
+  DATA_TRANSFORMATION
+  API_CALL
+  DATABASE_OPERATION
+  CUSTOM
+}
+
+enum WorkflowStepExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  RETRYING
+  TIMEOUT
+  CANCELLED
+}
+
+enum WorkflowVariableType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  DATE
+  ARRAY
+  SECRET
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  DEPRECATED
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  CRITICAL
+}
+
+// Feature Flag Enums
+enum FeatureFlagType {
+  BOOLEAN
+  STRING
+  NUMBER
+  JSON
+}
+
+// User model
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relationships
+  sessions                Session[]
+  accounts                Account[]
+  userRoles               UserRole[]
+  invitedInvitations      Invitation[]             @relation("InvitedBy")
+  acceptedInvitations     Invitation[]             @relation("AcceptedInvitations")
+  notificationPreferences NotificationPreference[]
+  createdReports          CustomReport[]           @relation("CreatedReports")
+  createdAlerts           AnalyticsAlert[]         @relation("CreatedAlerts")
+
+  // Enterprise relationships
+  ssoSessions                         SSOSession[]
+  securityPolicyViolations            SecurityPolicyViolation[]
+  featureFlagEvaluations              FeatureFlagEvaluation[]
+  createdTeamTemplates                TeamTemplate[]                @relation("CreatedTeamTemplates")
+  createdDashboards                   OrganizationDashboard[]       @relation("CreatedDashboards")
+  createdNotificationTemplateVersions NotificationTemplateVersion[] @relation("CreatedNotificationTemplateVersions")
+
+  // User preferences and settings
+  preferences  Json?
+  lastLoginAt  DateTime?
+  lastActiveAt DateTime?
+
+  // Status
+  status      UserStatus @default(ACTIVE)
+  suspendedAt DateTime?
+  deletedAt   DateTime?
+
+  @@index([status])
+  @@index([lastLoginAt])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @map("_id")
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+// Organization model
+model Organization {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  domain      String? @unique
+  description String?
+
+  // Organization settings
+  settings Json?
+  metadata Json?
+
+  // Subscription and billing
+  subscriptionTier String @default("free")
+  maxUsers         Int    @default(5)
+  maxTeams         Int    @default(1)
+
+  // Status and lifecycle
+  status      OrganizationStatus @default(ACTIVE)
+  isActive    Boolean            @default(true)
+  suspendedAt DateTime?
+  deletedAt   DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  userRoles               UserRole[]
+  teams                   Team[]
+  invitations             Invitation[]
+  roles                   Role[]
+  permissions             Permission[]
+  auditLogs               AuditLog[]
+  subscriptions           Subscription[]
+  billingHistory          BillingHistory[]
+  usageMetrics            UsageMetrics[]
+  notifications           Notification[]
+  branding                Branding?
+  themes                  Theme[]
+  apiKeys                 ApiKey[]
+  integrations            Integration[]
+  notificationPreferences NotificationPreference[]
+
+  // Enterprise relationships
+  ssoConfigurations      SSOConfiguration[]
+  teamTemplates          TeamTemplate[]
+  organizationSettings   OrganizationSetting[]
+  securityPolicies       SecurityPolicy[]
+  workflows              Workflow[]
+  featureFlags           FeatureFlag[]
+  organizationDashboards OrganizationDashboard[]
+  organizationQuota      OrganizationQuota?
+
+  // Advanced Whitelabelling relationships
+  customDomains                CustomDomain[]
+  brandingAssets               BrandingAsset[]
+  mobileAppBranding            MobileAppBranding?
+  whitelabelSettings           WhitelabelSettings?
+  CommunicationCampaign        CommunicationCampaign[]
+  CommunicationIntegration     CommunicationIntegration[]
+  CommunicationPersonalization CommunicationPersonalization[]
+  CommunicationRealtime        CommunicationRealtime[]
+
+  // Indexes for performance
+  @@index([slug])
+  @@index([status])
+  @@index([subscriptionTier])
+  @@map("organization")
+}
+
+model Team {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Settings
+  settings Json?
+
+  // Status
+  isActive  Boolean   @default(true)
+  deletedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  members     UserRole[]
+  invitations Invitation[]
+
+  // Enterprise relationships
+  teamTemplate   TeamTemplate? @relation("TeamTemplate", fields: [teamTemplateId], references: [id], onDelete: SetNull)
+  teamTemplateId String?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([name])
+  @@map("team")
+}
+
+model Role {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  scope       RoleScope
+
+  // Organization relationship (null for global roles)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Role hierarchy and permissions
+  parentRoleId String?
+  parentRole   Role?   @relation("RoleHierarchy", fields: [parentRoleId], references: [id])
+
+  // Settings
+  settings Json?
+  isSystem Boolean @default(false)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  childRoles  Role[]       @relation("RoleHierarchy")
+  userRoles   UserRole[]
+  permissions Permission[]
+  auditLogs   AuditLog[]
+  invitations Invitation[]
+
+  // Enterprise relationships
+  defaultSSORoles SSOConfiguration[] @relation("DefaultSSORole")
+
+  @@unique([name, organizationId])
+  // Indexes
+  @@index([organizationId])
+  @@index([scope])
+  @@index([name])
+  @@map("role")
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  resource    String
+  action      String
+
+  // Organization relationship (null for global permissions)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Permission hierarchy
+  parentPermissionId String?
+  parentPermission   Permission? @relation("PermissionHierarchy", fields: [parentPermissionId], references: [id])
+
+  // Settings
+  settings Json?
+  isSystem Boolean @default(false)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  childPermissions Permission[] @relation("PermissionHierarchy")
+  roles            Role[]
+  auditLogs        AuditLog[]
+
+  @@unique([name, organizationId])
+  // Indexes
+  @@index([organizationId])
+  @@index([resource, action])
+  @@map("permission")
+}
+
+model UserRole {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Role relationship
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  // Team relationship (optional - for team-specific roles)
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  // Organization relationship (for context)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Role assignment metadata
+  assignedBy String?
+  assignedAt DateTime  @default(now())
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+
+  // Additional context
+  context Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Constraints
+  @@unique([userId, roleId, teamId, organizationId])
+  @@index([userId])
+  @@index([roleId])
+  @@index([teamId])
+  @@index([organizationId])
+  @@index([expiresAt])
+  @@map("user_role")
+}
+
+// SubscriptionPlan model
+model SubscriptionPlan {
+  id String @id @default(cuid())
+
+  // Plan details
+  name         String       @unique
+  description  String?
+  price        Int // Price in cents
+  currency     String       @default("USD")
+  billingCycle BillingCycle @default(MONTHLY)
+
+  // Features and limits
+  features Json // Array of feature objects with limits
+  maxUsers Int  @default(5)
+  maxTeams Int  @default(1)
+
+  // Plan settings
+  isActive  Boolean @default(true)
+  trialDays Int     @default(14)
+  metadata  Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([isActive])
+  @@map("subscription_plan")
+}
+
+// Subscription model
+model Subscription {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Subscription details
+  planId             String
+  planName           String
+  status             SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean            @default(false)
+  canceledAt         DateTime?
+
+  // Pricing information
+  currency   String @default("USD")
+  unitAmount Int
+  quantity   Int    @default(1)
+
+  // Billing information
+  billingCycle    BillingCycle
+  paymentMethodId String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  billingHistory BillingHistory[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([currentPeriodEnd])
+  @@map("subscription")
+}
+
+// BillingHistory model
+model BillingHistory {
+  id String @id @default(cuid())
+
+  // Subscription relationship
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Billing event details
+  eventType BillingEventType
+  amount    Int
+  currency  String           @default("USD")
+
+  // External IDs
+  externalId     String?
+  externalStatus String?
+
+  // Event details
+  description String
+  metadata    Json?
+
+  // Status
+  status        BillingStatus @default(PENDING)
+  failureReason String?
+
+  // Timestamps
+  eventDate DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([subscriptionId])
+  @@index([organizationId])
+  @@index([eventType])
+  @@index([status])
+  @@index([eventDate])
+  @@map("billing_history")
+}
+
+// UsageMetrics model
+model UsageMetrics {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Usage details
+  feature    String
+  metricType MetricType
+  value      Float
+  unit       String
+
+  // Time period
+  periodStart DateTime
+  periodEnd   DateTime
+  periodType  PeriodType @default(DAILY)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([feature])
+  @@index([periodStart, periodEnd])
+  @@index([recordedAt])
+  @@map("usage_metrics")
+}
+
+enum MetricType {
+  COUNTER
+  GAUGE
+  HISTOGRAM
+  SUMMARY
+}
+
+enum PeriodType {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+// Audit models
+model AuditEvent {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  category    AuditCategory
+  severity    AuditSeverity @default(INFO)
+
+  // Event metadata
+  metadata Json?
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  auditLogs AuditLog[]
+
+  // Indexes
+  @@index([category])
+  @@index([severity])
+  @@map("audit_event")
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  // Event information
+  eventId String
+  event   AuditEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  // Actor information
+  actorId    String?
+  actorType  ActorType @default(USER)
+  actorName  String?
+  actorEmail String?
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Resource information
+  resourceType String
+  resourceId   String
+  resourceName String?
+
+  // Action details
+  action      String
+  description String
+  details     Json?
+  metadata    Json?
+
+  // Context information
+  ipAddress String?
+  userAgent String?
+  sessionId String?
+  requestId String?
+
+  // Compliance and security
+  complianceFlags String[]
+  riskScore       Int      @default(0)
+  requiresReview  Boolean  @default(false)
+
+  // Status and lifecycle
+  status AuditStatus @default(INFO)
+  error  String?
+
+  // Timestamps
+  timestamp DateTime @default(now())
+
+  // Relationships
+  rolePermissions Role[]
+  permissions     Permission[]
+  integrations    Integration[]
+
+  // Indexes
+  @@index([eventId])
+  @@index([actorId])
+  @@index([organizationId])
+  @@index([resourceType, resourceId])
+  @@index([timestamp])
+  @@index([status])
+  @@index([complianceFlags])
+  @@map("audit_log")
+}
+
+// Notification models
+model NotificationTemplate {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  // Template content
+  subjectTemplate String
+  bodyTemplate    String
+  contentType     NotificationContentType @default(EMAIL)
+
+  // Template variables
+  variables Json?
+
+  // Settings
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications               Notification[]
+  NotificationTemplateVersion NotificationTemplateVersion[]
+  CommunicationCampaign       CommunicationCampaign[]
+
+  // Indexes
+  @@index([contentType])
+  @@map("notification_template")
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Recipient information
+  recipientType  RecipientType
+  recipientId    String
+  recipientName  String?
+  recipientEmail String?
+  recipientPhone String?
+
+  // Notification content
+  subject  String
+  body     String
+  metadata Json?
+
+  // Delivery settings
+  priority     NotificationPriority @default(MEDIUM)
+  scheduledFor DateTime?
+
+  // Status tracking
+  status        NotificationStatus @default(PENDING)
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  failedAt      DateTime?
+  failureReason String?
+
+  // Retry logic
+  maxRetries  Int       @default(3)
+  retryCount  Int       @default(0)
+  nextRetryAt DateTime?
+
+  // Provider information
+  provider   String?
+  externalId String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  preferences NotificationPreference[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([recipientType, recipientId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@index([sentAt])
+  @@map("notification")
+}
+
+model NotificationPreference {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Notification types
+  notificationType String
+  channel          NotificationContentType
+
+  // Preferences
+  isEnabled Boolean               @default(true)
+  frequency NotificationFrequency @default(IMMEDIATE)
+
+  // Channel-specific settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications Notification[]
+
+  // Indexes
+  @@unique([userId, notificationType, channel, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("notification_preference")
+}
+
+// Enterprise feature models
+model Invitation {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Inviter information
+  inviterId String
+  inviter   User   @relation("InvitedBy", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  // Invitee information
+  inviteeEmail String
+  inviteeName  String?
+  roleId       String
+  role         Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  // Team assignment (optional)
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  // Invitation details
+  status  InvitationStatus @default(PENDING)
+  message String?
+
+  // Security
+  token     String   @unique
+  expiresAt DateTime
+  maxUses   Int      @default(1)
+  useCount  Int      @default(0)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  acceptedById String?
+
+  // Relationships
+  acceptedBy User? @relation("AcceptedInvitations", fields: [acceptedById], references: [id])
+
+  // Indexes
+  @@index([organizationId])
+  @@index([inviterId])
+  @@index([inviteeEmail])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("invitation")
+}
+
+// Enterprise SSO Configuration
+model SSOConfiguration {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // SSO Provider details
+  provider SSOProvider
+  name     String
+  enabled  Boolean     @default(false)
+
+  // SAML Configuration
+  samlEntityId    String?
+  samlSsoUrl      String?
+  samlCertificate String?
+  samlPrivateKey  String?
+
+  // OAuth Configuration
+  oauthClientId     String?
+  oauthClientSecret String?
+  oauthAuthorizeUrl String?
+  oauthTokenUrl     String?
+  oauthUserInfoUrl  String?
+  oauthScopes       String[]
+
+  // SCIM Configuration
+  scimEnabled      Boolean @default(false)
+  scimBaseUrl      String?
+  scimBearerToken  String?
+  scimUserMapping  Json?
+  scimGroupMapping Json?
+
+  // Security settings
+  allowUnlistedUsers Boolean @default(false)
+  defaultRoleId      String?
+  defaultRole        Role?   @relation("DefaultSSORole", fields: [defaultRoleId], references: [id], onDelete: SetNull)
+
+  // Provisioning settings
+  autoProvisionUsers Boolean @default(true)
+  syncUserAttributes Boolean @default(true)
+  syncUserGroups     Boolean @default(true)
+
+  // Status and lifecycle
+  lastSyncAt DateTime?
+  lastError  String?
+  status     SSOStatus @default(DISABLED)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  disabledAt DateTime?
+
+  // Relationships
+  ssoSessions SSOSession[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([provider])
+  @@index([enabled])
+  @@index([status])
+  @@map("sso_configuration")
+}
+
+enum SSOStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_CONFIG
+}
+
+model SSOSession {
+  id String @id @default(cuid())
+
+  // SSO Configuration relationship
+  ssoConfigId String
+  ssoConfig   SSOConfiguration @relation(fields: [ssoConfigId], references: [id], onDelete: Cascade)
+
+  // User relationship
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Session details
+  providerUserId String
+  providerData   Json
+  accessToken    String?
+  refreshToken   String?
+  expiresAt      DateTime?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+
+  // Indexes
+  @@unique([ssoConfigId, providerUserId])
+  @@index([userId])
+  @@index([isActive])
+  @@map("sso_session")
+}
+
+// Team Templates for automated provisioning
+model TeamTemplate {
+  id String @id @default(cuid())
+
+  // Template details
+  name        String
+  description String?
+  category    TeamTemplateCategory @default(DEPARTMENT)
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Template configuration
+  config Json // Contains roles, permissions, settings, etc.
+
+  // Status
+  isActive Boolean @default(true)
+  isPublic Boolean @default(false)
+
+  // Usage tracking
+  usageCount Int @default(0)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  createdBy     String
+  createdByUser User   @relation("CreatedTeamTemplates", fields: [createdBy], references: [id], onDelete: Cascade)
+  teams         Team[] @relation("TeamTemplate")
+
+  // Indexes
+  @@index([organizationId])
+  @@index([category])
+  @@index([isActive])
+  @@map("team_template")
+}
+
+enum TeamTemplateCategory {
+  DEPARTMENT
+  PROJECT
+  ROLE_BASED
+  CUSTOM
+}
+
+// Organization Settings and Policies
+model OrganizationSetting {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Setting details
+  key   String
+  value Json
+
+  // Setting metadata
+  description String?
+  category    OrganizationSettingCategory
+  isPublic    Boolean                     @default(false)
+  isSystem    Boolean                     @default(false)
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@index([category])
+  @@index([isActive])
+  @@map("organization_setting")
+}
+
+enum OrganizationSettingCategory {
+  SECURITY
+  COMPLIANCE
+  FEATURES
+  INTEGRATIONS
+  WORKFLOWS
+  CUSTOM
+}
+
+// Security Policies
+model SecurityPolicy {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Policy details
+  name        String
+  description String?
+  type        SecurityPolicyType
+  severity    SecurityPolicySeverity @default(MEDIUM)
+
+  // Policy configuration
+  config Json
+
+  // Enforcement
+  isEnabled Boolean @default(true)
+  isDefault Boolean @default(false)
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  violations SecurityPolicyViolation[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isEnabled])
+  @@index([isActive])
+  @@map("security_policy")
+}
+
+enum SecurityPolicySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model SecurityPolicyViolation {
+  id String @id @default(cuid())
+
+  // Policy relationship
+  policyId String
+  policy   SecurityPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  // Violation details
+  userId       String?
+  user         User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  resourceType String
+  resourceId   String
+  action       String
+
+  // Violation context
+  context  Json?
+  severity SecurityPolicySeverity
+
+  // Status
+  status     SecurityViolationStatus @default(OPEN)
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([policyId])
+  @@index([userId])
+  @@index([status])
+  @@map("security_policy_violation")
+}
+
+enum SecurityViolationStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+// Workflow and Approval Processes
+model Workflow {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Workflow details
+  name        String
+  description String?
+  type        WorkflowType
+  trigger     WorkflowTrigger
+
+  // Workflow configuration
+  config Json // Steps, conditions, actions, etc.
+
+  // Status
+  isEnabled Boolean @default(true)
+  isActive  Boolean @default(true)
+
+  // Execution tracking
+  executionCount Int       @default(0)
+  lastExecutedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  executions WorkflowExecution[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([trigger])
+  @@index([isEnabled])
+  @@map("workflow")
+}
+
+enum WorkflowType {
+  APPROVAL
+  PROVISIONING
+  DEPROVISIONING
+  ACCESS_REQUEST
+  CUSTOM
+}
+
+enum WorkflowTrigger {
+  USER_JOIN
+  USER_LEAVE
+  TEAM_CREATE
+  ROLE_CHANGE
+  MANUAL
+  SCHEDULED
+  EVENT
+}
+
+model WorkflowExecution {
+  id String @id @default(cuid())
+
+  // Workflow relationship
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Execution context
+  triggeredBy String?
+  triggerData Json?
+
+  // Execution details
+  status        WorkflowExecutionStatus @default(PENDING)
+  currentStep   Int                     @default(0)
+  executionData Json?
+
+  // Result
+  result Json?
+  error  String?
+
+  // Timestamps
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  expiresAt   DateTime?
+
+  // Indexes
+  @@index([workflowId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("workflow_execution")
+}
+
+// Feature Flags and Configuration
+model FeatureFlag {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Feature details
+  name        String
+  description String?
+  key         String  @unique
+
+  // Feature configuration
+  config       Json?
+  defaultValue Boolean @default(false)
+
+  // Targeting
+  targeting Json? // User segments, teams, roles, etc.
+
+  // Status
+  isEnabled Boolean @default(false)
+  isActive  Boolean @default(true)
+
+  // Rollout
+  rolloutPercentage Int @default(100)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  evaluations FeatureFlagEvaluation[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([key])
+  @@index([isEnabled])
+  @@map("feature_flag")
+}
+
+model FeatureFlagEvaluation {
+  id String @id @default(cuid())
+
+  // Feature relationship
+  featureFlagId String
+  featureFlag   FeatureFlag @relation(fields: [featureFlagId], references: [id], onDelete: Cascade)
+
+  // Evaluation context
+  userId    String?
+  user      User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  requestId String?
+
+  // Evaluation result
+  value  Boolean
+  reason String
+
+  // Context
+  context Json?
+
+  // Timestamps
+  evaluatedAt DateTime @default(now())
+
+  // Indexes
+  @@index([featureFlagId])
+  @@index([userId])
+  @@index([evaluatedAt])
+  @@map("feature_flag_evaluation")
+}
+
+// Usage Analytics and Reporting
+model OrganizationDashboard {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Dashboard details
+  name        String
+  description String?
+  type        DashboardType @default(ANALYTICS)
+
+  // Configuration
+  config Json // Layout, widgets, filters, etc.
+
+  // Access control
+  isPublic     Boolean  @default(false)
+  allowedRoles String[]
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Usage tracking
+  viewCount    Int       @default(0)
+  lastViewedAt DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  createdBy     String
+  createdByUser User   @relation("CreatedDashboards", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isActive])
+  @@map("organization_dashboard")
+}
+
+enum DashboardType {
+  ANALYTICS
+  PERFORMANCE
+  BILLING
+  SECURITY
+  COMPLIANCE
+  CUSTOM
+}
+
+// Quota and Usage Management
+model OrganizationQuota {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Quota limits
+  maxUsers         Int?
+  maxTeams         Int?
+  maxStorage       Int? // in bytes
+  maxApiCalls      Int?
+  maxBandwidth     Int? // in bytes
+  maxCustomReports Int?
+  maxWorkflows     Int?
+
+  // Current usage
+  currentUsers     Int @default(0)
+  currentTeams     Int @default(0)
+  currentStorage   Int @default(0)
+  currentApiCalls  Int @default(0)
+  currentBandwidth Int @default(0)
+
+  // Quota settings
+  enableAlerts   Boolean @default(true)
+  alertThreshold Int     @default(80) // percentage
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  lastCalculatedAt DateTime?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("organization_quota")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model ApiKey {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // API key details
+  name        String
+  description String?
+  key         String  @unique
+  keyPrefix   String
+  keyHash     String
+
+  // Permissions
+  permissions String[]
+
+  // Status and lifecycle
+  status     ApiKeyStatus @default(ACTIVE)
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  usageCount Int          @default(0)
+
+  // Security
+  ipWhitelist String[]
+  rateLimit   Int      @default(1000)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  revokedAt DateTime?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("api_key")
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+model Integration {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Integration details
+  name        String
+  description String?
+  type        IntegrationType
+  provider    String
+
+  // Configuration
+  config      Json
+  credentials Json
+
+  // Status and lifecycle
+  status     IntegrationStatus @default(DISABLED)
+  isActive   Boolean           @default(false)
+  lastSyncAt DateTime?
+
+  // Webhook configuration
+  webhookUrl    String?
+  webhookSecret String?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  disabledAt DateTime?
+
+  // Relationships
+  auditLogs AuditLog[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([provider])
+  @@index([status])
+  @@map("integration")
+}
+
+enum IntegrationType {
+  COMMUNICATION
+  PROJECT_MANAGEMENT
+  VERSION_CONTROL
+  PAYMENT
+  ANALYTICS
+  SUPPORT
+  MARKETING
+  STORAGE
+  API
+  WEBHOOK
+  CUSTOM
+}
+
+enum IntegrationStatus {
+  ENABLED
+  DISABLED
+  ERROR
+  PENDING_AUTH
+  RATE_LIMITED
+}
+
+// Whitelabeling models
+model Branding {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Brand identity
+  brandName  String?
+  tagline    String?
+  logoUrl    String?
+  faviconUrl String?
+
+  // Color scheme
+  primaryColor   String?
+  secondaryColor String?
+  accentColor    String?
+
+  // Typography
+  fontFamily String?
+  fontSize   String?
+
+  // Contact information
+  supportEmail String?
+  supportPhone String?
+  websiteUrl   String?
+
+  // Legal
+  privacyPolicyUrl  String?
+  termsOfServiceUrl String?
+  copyrightText     String?
+
+  // Social media
+  twitterHandle String?
+  linkedinUrl   String?
+  facebookUrl   String?
+  instagramUrl  String?
+
+  // Settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("branding")
+}
+
+model Theme {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Theme details
+  name        String
+  description String?
+  isDefault   Boolean @default(false)
+  isPublic    Boolean @default(false)
+
+  // Theme configuration
+  config Json
+
+  // Preview
+  previewImageUrl String?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  ThemeVariation ThemeVariation[]
+  ThemeAnalytics ThemeAnalytics[]
+  ThemeAsset     ThemeAsset[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isDefault])
+  @@map("theme")
+}
+
+// Analytics models
+model CustomReport {
+  id String @id @default(cuid())
+
+  // Report details
+  name        String
+  description String?
+
+  // Data configuration
+  dataSource   String
+  filters      Json?
+  aggregations Json
+  groupBy      String[]
+  chartType    String   @default("table")
+
+  // Scheduling
+  schedule Json?
+
+  // Status
+  isActive  Boolean   @default(true)
+  lastRunAt DateTime?
+  nextRunAt DateTime?
+
+  // Relationships
+  createdBy     String
+  createdByUser User                    @relation("CreatedReports", fields: [createdBy], references: [id], onDelete: Cascade)
+  executions    CustomReportExecution[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([createdBy])
+  @@index([isActive])
+  @@map("custom_report")
+}
+
+model CustomReportExecution {
+  id String @id @default(cuid())
+
+  // Report relationship
+  reportId String
+  report   CustomReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  // Execution details
+  status ReportExecutionStatus @default(PENDING)
+  result Json?
+  error  String?
+
+  // Metadata
+  executionTime Int // in milliseconds
+  recordCount   Int @default(0)
+
+  // Timestamps
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Indexes
+  @@index([reportId])
+  @@index([status])
+  @@map("custom_report_execution")
+}
+
+enum ReportExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model AnalyticsAlert {
+  id String @id @default(cuid())
+
+  // Alert details
+  name      String
+  metric    String
+  operator  String
+  threshold Float
+  period    String @default("1h")
+
+  // Status
+  enabled         Boolean   @default(true)
+  lastTriggeredAt DateTime?
+
+  // Relationships
+  createdBy     String
+  createdByUser User                    @relation("CreatedAlerts", fields: [createdBy], references: [id], onDelete: Cascade)
+  triggers      AnalyticsAlertTrigger[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([createdBy])
+  @@index([enabled])
+  @@map("analytics_alert")
+}
+
+model AnalyticsAlertTrigger {
+  id String @id @default(cuid())
+
+  // Alert relationship
+  alertId String
+  alert   AnalyticsAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  // Trigger details
+  actualValue Float
+  triggeredAt DateTime @default(now())
+
+  // Status
+  acknowledged   Boolean   @default(false)
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+
+  // Metadata
+  metadata Json?
+
+  // Indexes
+  @@index([alertId])
+  @@map("analytics_alert_trigger")
+}
+
+// Notification Template Version (referenced by communication modules)
+model NotificationTemplateVersion {
+  id      String @id @default(cuid())
+  version String
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  // Version data
+  subjectTemplate String?
+  bodyTemplate    String?
+  contentType     NotificationContentType @default(EMAIL)
+  variables       Json?
+
+  // Status
+  status   TemplateVersionStatus @default(DRAFT)
+  isActive Boolean               @default(false)
+
+  // Change tracking
+  changeType String?
+  changelog  String?
+
+  // Creator
+  createdBy     String
+  createdByUser User   @relation("CreatedNotificationTemplateVersions", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([templateId])
+  @@index([status])
+  @@index([createdBy])
+  @@map("notification_template_version")
+}
+
+// Extended Whitelabelling Schema - Advanced Features
+model ThemeVariation {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme  @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Variation details
+  name        String
+  description String?
+  variantType ThemeVariantType @default(COLOR)
+
+  // Configuration
+  config          Json
+  previewImageUrl String?
+
+  // A/B Testing
+  isControl      Boolean @default(false)
+  trafficSplit   Int     @default(50) // percentage 0-100
+  conversionRate Float?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([themeId])
+  @@index([variantType])
+  @@map("theme_variation")
+}
+
+enum ThemeVariantType {
+  COLOR
+  LAYOUT
+  TYPOGRAPHY
+  COMPONENT
+  FULL_THEME
+}
+
+model ThemeAnalytics {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme  @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Analytics data
+  metric      String
+  value       Float
+  period      String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  userAgent String?
+  ipAddress String?
+  sessionId String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([themeId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@map("theme_analytics")
+}
+
+model ThemeAsset {
+  id String @id @default(cuid())
+
+  // Theme relationship
+  themeId String
+  theme   Theme  @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  // Asset details
+  name     String
+  type     AssetType
+  url      String
+  fileName String
+  fileSize Int
+  mimeType String
+
+  // Asset metadata
+  width  Int?
+  height Int?
+  alt    String?
+  title  String?
+
+  // Optimization
+  isOptimized Boolean @default(false)
+  cdnUrl      String?
+  cacheKey    String?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([themeId])
+  @@index([type])
+  @@map("theme_asset")
+}
+
+enum AssetType {
+  LOGO
+  FAVICON
+  ICON
+  IMAGE
+  FONT
+  CSS
+  JS
+  DOCUMENT
+}
+
+model CustomDomain {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Domain details
+  domain      String            @unique
+  subdomain   String?
+  environment DomainEnvironment @default(PRODUCTION)
+
+  // DNS Configuration
+  dnsRecords  Json?
+  cnameTarget String?
+  txtValue    String?
+
+  // SSL Configuration
+  sslCertificateId String?
+  sslProvider      SSLCertificateProvider?
+  sslStatus        SSLStatus               @default(PENDING)
+  sslExpiresAt     DateTime?
+  autoRenew        Boolean                 @default(true)
+
+  // CDN Configuration
+  cdnProvider CDNProvider?
+  cdnConfig   Json?
+  cdnStatus   CDNStatus    @default(DISABLED)
+
+  // Domain validation
+  isVerified         Boolean                   @default(false)
+  verificationToken  String?
+  verificationMethod DomainVerificationMethod?
+
+  // Status and lifecycle
+  status    DomainStatus @default(PENDING_VERIFICATION)
+  isActive  Boolean      @default(false)
+  isPrimary Boolean      @default(false)
+
+  // Metadata
+  metadata Json?
+  notes    String?
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  verifiedAt  DateTime?
+  activatedAt DateTime?
+
+  // Relationships
+  sslCertificates SSLCertificate[]
+  domainAnalytics DomainAnalytics[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([domain])
+  @@index([status])
+  @@index([environment])
+  @@map("custom_domain")
+}
+
+enum DomainEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  SANDBOX
+}
+
+enum SSLCertificateProvider {
+  LETSENCRYPT
+  AWS
+  CLOUDFLARE
+  CUSTOM
+}
+
+enum SSLStatus {
+  PENDING
+  ISSUED
+  RENEWING
+  EXPIRED
+  FAILED
+}
+
+enum CDNProvider {
+  CLOUDFLARE
+  AWS_CLOUDFRONT
+  AZURE_CDN
+  GOOGLE_CDN
+  CUSTOM
+}
+
+enum CDNStatus {
+  DISABLED
+  ENABLING
+  ENABLED
+  ERROR
+}
+
+enum DomainVerificationMethod {
+  DNS_TXT
+  DNS_CNAME
+  FILE_UPLOAD
+  META_TAG
+}
+
+enum DomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+model SSLCertificate {
+  id String @id @default(cuid())
+
+  // Domain relationship
+  domainId String
+  domain   CustomDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  // Certificate details
+  provider    SSLCertificateProvider
+  certificate String
+  privateKey  String
+  chain       String?
+
+  // Certificate metadata
+  commonName   String
+  altNames     String[]
+  serialNumber String?
+
+  // Validity
+  validFrom DateTime
+  validTo   DateTime
+  autoRenew Boolean  @default(true)
+
+  // Status
+  status   SSLStatus @default(PENDING)
+  isActive Boolean   @default(false)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  issuedAt  DateTime?
+  expiresAt DateTime?
+
+  // Indexes
+  @@index([domainId])
+  @@index([status])
+  @@map("ssl_certificate")
+}
+
+model DomainAnalytics {
+  id String @id @default(cuid())
+
+  // Domain relationship
+  domainId String
+  domain   CustomDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  // Analytics data
+  metric      String
+  value       Float
+  period      String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  userAgent String?
+  ipAddress String?
+  country   String?
+  region    String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([domainId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@map("domain_analytics")
+}
+
+model BrandingAsset {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Asset details
+  name     String
+  type     BrandingAssetType
+  category String?
+
+  // File information
+  originalName String
+  fileName     String
+  fileSize     Int
+  mimeType     String
+  url          String
+
+  // Asset specifications
+  width   Int?
+  height  Int?
+  format  String?
+  quality Int?
+
+  // Optimization
+  isOptimized Boolean @default(false)
+  cdnUrl      String?
+  cacheKey    String?
+
+  // Brand guidelines
+  brandGuidelines   Json?
+  usageRestrictions String[]
+
+  // Status
+  isActive   Boolean @default(true)
+  isApproved Boolean @default(false)
+
+  // Approval workflow
+  approvalStatus  ApprovalStatus @default(PENDING)
+  approvedBy      String?
+  approvedAt      DateTime?
+  rejectionReason String?
+
+  // Metadata
+  metadata Json?
+  tags     String[]
+
+  // Timestamps
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  uploadedAt DateTime @default(now())
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([approvalStatus])
+  @@map("branding_asset")
+}
+
+enum BrandingAssetType {
+  LOGO
+  FAVICON
+  ICON
+  BRAND_GUIDELINES
+  COLOR_PALETTE
+  TYPOGRAPHY
+  TEMPLATE
+  MASCOT
+  PATTERN
+  PHOTOGRAPHY
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_CHANGES
+}
+
+model MobileAppBranding {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // App Store Configuration
+  appStoreName        String?
+  appStoreDescription String?
+  appStoreKeywords    String[]
+  appStoreCategory    String?
+  appStoreSubcategory String?
+
+  // App Icons
+  iosAppIconUrl     String?
+  androidAppIconUrl String?
+  iosIconSet        Json? // Multiple sizes for iOS
+  androidIconSet    Json? // Multiple sizes for Android
+
+  // Splash Screens
+  iosSplashScreenUrl     String?
+  androidSplashScreenUrl String?
+  splashScreenConfig     Json?
+
+  // App Theme
+  primaryColor       String?
+  secondaryColor     String?
+  accentColor        String?
+  statusBarStyle     String?
+  navigationBarStyle String?
+
+  // Push Notifications
+  pushNotificationIconUrl String?
+  pushNotificationConfig  Json?
+
+  // Deep Linking
+  customUrlScheme   String?
+  associatedDomains String[]
+
+  // App Store Assets
+  appStoreScreenshots  Json?
+  appStorePreviewVideo String?
+
+  // Status
+  isActive   Boolean @default(false)
+  isApproved Boolean @default(false)
+
+  // Approval workflow
+  approvalStatus  ApprovalStatus @default(PENDING)
+  approvedBy      String?
+  approvedAt      DateTime?
+  rejectionReason String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  submittedAt DateTime?
+
+  // Indexes
+  @@index([organizationId])
+  @@index([approvalStatus])
+  @@map("mobile_app_branding")
+}
+
+model WhitelabelSettings {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // General Settings
+  enableCustomDomain     Boolean @default(false)
+  enableMobileBranding   Boolean @default(false)
+  enableThemeInheritance Boolean @default(false)
+  enableABTesting        Boolean @default(false)
+
+  // Feature Flags
+  features Json?
+
+  // Limits and quotas
+  maxThemes  Int @default(5)
+  maxDomains Int @default(3)
+  maxAssets  Int @default(100)
+  maxStorage Int @default(1000000000) // 1GB in bytes
+
+  // Advanced Configuration
+  cdnConfig         Json?
+  sslConfig         Json?
+  assetOptimization Json?
+
+  // Status
+  isActive Boolean @default(true)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@map("whitelabel_settings")
+}
+
+// Communication models
+model CommunicationCampaign {
+  id String @id @default(cuid())
+
+  // Campaign details
+  name        String
+  description String?
+  type        CampaignType
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  // Campaign settings
+  status       CampaignStatus @default(DRAFT)
+  scheduledFor DateTime?
+  sentAt       DateTime?
+
+  // Targeting
+  targetAudience Json // User segments, roles, etc.
+  filters        Json?
+
+  // Analytics
+  sentCount      Int @default(0)
+  deliveredCount Int @default(0)
+  readCount      Int @default(0)
+  clickCount     Int @default(0)
+
+  // A/B Testing
+  abTestEnabled Boolean @default(false)
+  abTestConfig  Json?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  executions             CommunicationExecution[]
+  CommunicationAnalytics CommunicationAnalytics[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("communication_campaign")
+}
+
+enum CampaignType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  MULTI_CHANNEL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+model CommunicationExecution {
+  id String @id @default(cuid())
+
+  // Campaign relationship
+  campaignId String
+  campaign   CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // Execution details
+  batchId String
+  status  ExecutionStatus @default(PENDING)
+
+  // Batch information
+  totalRecipients Int
+  processedCount  Int @default(0)
+  successCount    Int @default(0)
+  failureCount    Int @default(0)
+
+  // Error handling
+  errorMessage String?
+  retryCount   Int     @default(0)
+
+  // Timestamps
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Indexes
+  @@index([campaignId])
+  @@index([status])
+  @@map("communication_execution")
+}
+
+enum ExecutionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+model CommunicationAnalytics {
+  id String @id @default(cuid())
+
+  // Campaign relationship
+  campaignId String
+  campaign   CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // Analytics data
+  metric      String
+  value       Float
+  period      String
+  periodStart DateTime
+  periodEnd   DateTime
+
+  // Context
+  channel String?
+  segment String?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  recordedAt DateTime @default(now())
+
+  // Indexes
+  @@index([campaignId])
+  @@index([metric])
+  @@index([periodStart, periodEnd])
+  @@map("communication_analytics")
+}
+
+model CommunicationIntegration {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Integration details
+  name     String
+  type     IntegrationType
+  provider String
+
+  // Configuration
+  config      Json
+  credentials Json
+
+  // Status
+  isActive   Boolean   @default(true)
+  lastSyncAt DateTime?
+
+  // Webhook configuration
+  webhookUrl    String?
+  webhookSecret String?
+
+  // Rate limiting
+  rateLimit       Int @default(1000)
+  rateLimitWindow Int @default(3600) // seconds
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([provider])
+  @@index([isActive])
+  @@map("communication_integration")
+}
+
+model CommunicationPersonalization {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Personalization rules
+  name        String
+  description String?
+  rules       Json // Personalization logic
+
+  // Targeting
+  targetAudience Json?
+  conditions     Json?
+
+  // Content variations
+  contentVariations Json
+
+  // Status
+  isActive Boolean @default(true)
+  priority Int     @default(0)
+
+  // A/B Testing
+  abTestEnabled Boolean @default(false)
+  abTestConfig  Json?
+
+  // Analytics
+  usageCount     Int    @default(0)
+  conversionRate Float?
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([isActive])
+  @@index([priority])
+  @@map("communication_personalization")
+}
+
+model CommunicationRealtime {
+  id String @id @default(cuid())
+
+  // Organization relationship
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Realtime configuration
+  name   String
+  type   RealtimeType
+  config Json
+
+  // Status
+  isActive    Boolean @default(true)
+  isConnected Boolean @default(false)
+
+  // Connection details
+  connectionId       String?
+  lastConnectedAt    DateTime?
+  lastDisconnectedAt DateTime?
+
+  // Metrics
+  messageCount Int @default(0)
+  errorCount   Int @default(0)
+
+  // Metadata
+  metadata Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([organizationId])
+  @@index([type])
+  @@index([isActive])
+  @@map("communication_realtime")
+}
+
+enum RealtimeType {
+  WEBSOCKET
+  SERVER_SENT_EVENTS
+  WEBRTC
+  MQTT
+  CUSTOM
+}

@@ -1,0 +1,448 @@
+// Base schema - Common types, enums, and utilities
+// This file contains shared enums and types used across all domains
+
+// User Status Enums
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+  PENDING_VERIFICATION
+}
+
+// Organization Status Enums
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+// Notification Enums
+enum NotificationContentType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+  WEBHOOK
+}
+
+enum RecipientType {
+  USER
+  EMAIL
+  PHONE
+  WEBHOOK
+  SYSTEM
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+}
+
+enum NotificationFrequency {
+  IMMEDIATE
+  HOURLY
+  DAILY
+  WEEKLY
+  NEVER
+}
+
+// Role and Permission Enums
+enum RoleScope {
+  GLOBAL
+  ORGANIZATION
+  TEAM
+}
+
+// Billing Enums
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+  QUARTERLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+  INCOMPLETE
+}
+
+enum BillingEventType {
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_UPDATED
+  SUBSCRIPTION_CANCELED
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  INVOICE_CREATED
+  INVOICE_PAID
+  INVOICE_OVERDUE
+  CREDIT_APPLIED
+  REFUND_ISSUED
+}
+
+enum BillingStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+}
+
+// Audit Enums
+enum ActorType {
+  USER
+  SYSTEM
+  SERVICE
+  API
+}
+
+enum AuditCategory {
+  AUTHENTICATION
+  AUTHORIZATION
+  DATA_ACCESS
+  DATA_MODIFICATION
+  SYSTEM
+  SECURITY
+  COMPLIANCE
+  BUSINESS
+}
+
+enum AuditSeverity {
+  DEBUG
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+enum AuditStatus {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+// Security Enums
+enum SSOProvider {
+  GOOGLE
+  MICROSOFT
+  AUTH0
+  OKTA
+  CUSTOM
+}
+
+enum SecurityPolicyType {
+  PASSWORD
+  SESSION
+  ACCESS_CONTROL
+  DATA_RETENTION
+  AUDIT
+  COMPLIANCE
+}
+
+enum SecurityViolationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ViolationStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+// Workflow Enums
+enum WorkflowTriggerType {
+  MANUAL
+  SCHEDULED
+  WEBHOOK
+  EVENT
+  API
+  TENANT_CREATED
+  TENANT_UPDATED
+  SUBSCRIPTION_CHANGED
+  USER_INVITED
+  TEAM_CREATED
+}
+
+enum WorkflowCategory {
+  TENANT_PROVISIONING
+  TENANT_LIFECYCLE
+  USER_MANAGEMENT
+  TEAM_MANAGEMENT
+  SUBSCRIPTION_MANAGEMENT
+  SECURITY
+  COMPLIANCE
+  MONITORING
+  CUSTOM
+}
+
+enum WorkflowPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum WorkflowExecutionStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+  RETRYING
+}
+
+enum WorkflowStepType {
+  ACTION
+  DECISION
+  PARALLEL
+  SUB_WORKFLOW
+  APPROVAL
+  NOTIFICATION
+  DATA_TRANSFORMATION
+  API_CALL
+  DATABASE_OPERATION
+  CUSTOM
+}
+
+enum WorkflowStepExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  RETRYING
+  TIMEOUT
+  CANCELLED
+}
+
+enum WorkflowVariableType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  DATE
+  ARRAY
+  SECRET
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  DEPRECATED
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  CRITICAL
+}
+
+// Feature Flag Enums
+enum FeatureFlagType {
+  BOOLEAN
+  STRING
+  NUMBER
+  JSON
+}
+
+// Notification Template Version (referenced by communication modules)
+model NotificationTemplateVersion {
+  id String @id @default(cuid())
+  version String
+
+  // Template relationship
+  templateId String
+  template NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  // Version data
+  subjectTemplate String?
+  bodyTemplate String?
+  contentType NotificationContentType @default(EMAIL)
+  variables Json?
+
+  // Status
+  status TemplateVersionStatus @default(DRAFT)
+  isActive Boolean @default(false)
+
+  // Change tracking
+  changeType String?
+  changelog String?
+
+  // Creator
+  createdBy String
+  createdByUser User @relation("CreatedNotificationTemplateVersions", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([templateId])
+  @@index([status])
+  @@index([createdBy])
+  @@map("notification_template_version")
+}
+
+// Base Notification Template model (referenced by communication modules)
+model NotificationTemplate {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+
+  // Template content
+  subjectTemplate String
+  bodyTemplate    String
+  contentType     NotificationContentType @default(EMAIL)
+
+  // Template variables
+  variables Json?
+
+  // Settings
+  isActive Boolean @default(true)
+  isSystem Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications Notification[]
+  campaigns CommunicationCampaign[]
+  versions NotificationTemplateVersion[]
+
+  // Indexes
+  @@index([contentType])
+  @@map("notification_template")
+}
+
+// Base Notification model (referenced by communication modules)
+model Notification {
+  id String @id @default(cuid())
+
+  // Template relationship
+  templateId String
+  template   NotificationTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Recipient information
+  recipientType RecipientType
+  recipientId   String
+  recipientName String?
+  recipientEmail String?
+  recipientPhone String?
+
+  // Notification content
+  subject String
+  body    String
+  metadata Json?
+
+  // Delivery settings
+  priority NotificationPriority @default(MEDIUM)
+  scheduledFor DateTime?
+
+  // Status tracking
+  status NotificationStatus @default(PENDING)
+  sentAt DateTime?
+  deliveredAt DateTime?
+  readAt DateTime?
+  failedAt DateTime?
+  failureReason String?
+
+  // Retry logic
+  maxRetries Int @default(3)
+  retryCount Int @default(0)
+  nextRetryAt DateTime?
+
+  // Provider information
+  provider String?
+  externalId String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  preferences NotificationPreference[]
+
+  // Indexes
+  @@index([organizationId])
+  @@index([recipientType, recipientId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@index([sentAt])
+  @@map("notification")
+}
+
+// Base Notification Preference model (referenced by communication modules)
+model NotificationPreference {
+  id String @id @default(cuid())
+
+  // User relationship
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Organization context
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Notification types
+  notificationType String
+  channel         NotificationContentType
+
+  // Preferences
+  isEnabled Boolean @default(true)
+  frequency NotificationFrequency @default(IMMEDIATE)
+
+  // Channel-specific settings
+  settings Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  notifications Notification[]
+
+  // Indexes
+  @@unique([userId, notificationType, channel, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("notification_preference")
+}
